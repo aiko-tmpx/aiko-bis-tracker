@@ -41,15 +41,14 @@ function NS.CreateMainFrame()
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 
     ButtonFrameTemplate_HidePortrait(frame)
-
-    if NineSliceUtil and NineSliceUtil.ApplyLayoutByName then
-        pcall(NineSliceUtil.ApplyLayoutByName, frame, "ButtonFrameTemplateNoPortrait")
-    end
-
-    if frame.SetTitle then
-        frame:SetTitle("|cffA330C9Aiko|r |cffffd100BiS Tracker|r  |cff808080v" .. (NS.VERSION or "0.1.0") .. "|r")
-    elseif frame.TitleContainer and frame.TitleContainer.TitleText then
-        frame.TitleContainer.TitleText:SetText("|cffA330C9Aiko|r |cffffd100BiS Tracker|r  |cff808080v" .. (NS.VERSION or "0.1.0") .. "|r")
+    NineSliceUtil.ApplyLayoutByName(frame, "ButtonFrameTemplateNoPortrait")
+    frame:SetTitle("|cffA330C9Aiko|r |cffffd100BiS Tracker|r")
+    if frame.TitleContainer and frame.TitleContainer.TitleText then
+        local point, relTo, relPoint, x, y = frame.TitleContainer.TitleText:GetPoint()
+        if point then
+            frame.TitleContainer.TitleText:ClearAllPoints()
+            frame.TitleContainer.TitleText:SetPoint(point, relTo, relPoint, x or 0, (y or 0) + 1)
+        end
     end
 
     -- Smooth, jump-free dragging support via OnMouseDown / OnMouseUp
@@ -127,11 +126,14 @@ function NS.CreateMainFrame()
     toolbar:SetHeight(UI_CONFIG.TOOLBAR_HEIGHT)
 
     -- Class display and color helpers
+    local L = NS.L or {}
+
     local function GetClassDisplayName(classKey)
         if classKey == "ALL" then
-            return "All Classes"
+            return L["All Classes"] or "All Classes"
         end
-        local name = classKey:sub(1,1):upper() .. classKey:sub(2):lower()
+        local rawName = classKey:sub(1,1):upper() .. classKey:sub(2):lower()
+        local name = L[rawName] or rawName
         local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[classKey]
         if color and color.colorStr then
             return "|c" .. color.colorStr .. name .. "|r"
@@ -143,7 +145,7 @@ function NS.CreateMainFrame()
 
     local function GetClassButtonLabel(classKey)
         if classKey == "ALL" then
-            return "All Classes"
+            return L["All Classes"] or "All Classes"
         else
             return GetClassDisplayName(classKey)
         end
@@ -163,18 +165,18 @@ function NS.CreateMainFrame()
     end
 
     local sorts = {
-        { key = "LVL_DESC", label = "Level (High-Low)" },
-        { key = "LVL_ASC", label = "Level (Low-High)" },
-        { key = "ALPHA", label = "Name (A-Z)" },
+        { key = "LVL_DESC", label = L["Level (High-Low)"] or "Level (High-Low)" },
+        { key = "LVL_ASC", label = L["Level (Low-High)"] or "Level (Low-High)" },
+        { key = "ALPHA", label = L["Name (A-Z)"] or "Name (A-Z)" },
     }
 
     local function GetSlotLabel(slotKey)
         for _, opt in ipairs(NS.FilterService.SLOT_OPTIONS) do
             if opt.key == slotKey then
-                return (slotKey == "ALL" and "All Slots" or opt.label)
+                return (slotKey == "ALL" and (L["All Slots"] or "All Slots") or (L[opt.label] or opt.label))
             end
         end
-        return "All Slots"
+        return L["All Slots"] or "All Slots"
     end
 
     local function SetupDropdownStyle(dd)
@@ -197,11 +199,11 @@ function NS.CreateMainFrame()
 
     classDropdown:SetupMenu(function(dropdown, rootDescription)
         rootDescription:CreateRadio(
-            "All Classes",
+            L["All Classes"] or "All Classes",
             function() return NS.CurrentFilterOptions.classKey == "ALL" end,
             function()
                 NS.CurrentFilterOptions.classKey = "ALL"
-                classDropdown:SetText("All Classes")
+                classDropdown:SetText(L["All Classes"] or "All Classes")
                 NS.MatrixView.Refresh()
             end
         )
@@ -224,13 +226,14 @@ function NS.CreateMainFrame()
     slotDropdown:SetSize(UI_CONFIG.DROPDOWN_SLOT_WIDTH, UI_CONFIG.TOOLBAR_HEIGHT)
     slotDropdown:SetPoint("LEFT", classDropdown, "RIGHT", 6, 0)
     slotDropdown.disableSelectionText = true
-    slotDropdown:SetText("All Slots")
+    slotDropdown:SetText(L["All Slots"] or "All Slots")
     SetupDropdownStyle(slotDropdown)
 
     slotDropdown:SetupMenu(function(dropdown, rootDescription)
         for _, opt in ipairs(NS.FilterService.SLOT_OPTIONS) do
+            local label = (opt.key == "ALL" and (L["All Slots"] or "All Slots") or (L[opt.label] or opt.label))
             rootDescription:CreateRadio(
-                opt.label,
+                label,
                 function() return NS.CurrentFilterOptions.slotKey == opt.key end,
                 function()
                     NS.CurrentFilterOptions.slotKey = opt.key
@@ -246,7 +249,7 @@ function NS.CreateMainFrame()
     sortDropdown:SetSize(UI_CONFIG.DROPDOWN_SORT_WIDTH, UI_CONFIG.TOOLBAR_HEIGHT)
     sortDropdown:SetPoint("LEFT", slotDropdown, "RIGHT", 6, 0)
     sortDropdown.disableSelectionText = true
-    sortDropdown:SetText("Sort: Level (High-Low)")
+    sortDropdown:SetText(sorts[1].label)
     SetupDropdownStyle(sortDropdown)
 
     sortDropdown:SetupMenu(function(dropdown, rootDescription)
@@ -256,7 +259,7 @@ function NS.CreateMainFrame()
                 function() return NS.CurrentFilterOptions.sortBy == s.key end,
                 function()
                     NS.CurrentFilterOptions.sortBy = s.key
-                    sortDropdown:SetText("Sort: " .. s.label)
+                    sortDropdown:SetText(s.label)
                     NS.MatrixView.Refresh()
                 end
             )
@@ -270,7 +273,7 @@ function NS.CreateMainFrame()
     searchBox:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
     searchBox:SetAutoFocus(false)
     if searchBox.Instructions then
-        searchBox.Instructions:SetText("Filter...")
+        searchBox.Instructions:SetText(L["Filter..."] or "Filter...")
     end
 
     searchBox:SetScript("OnTextChanged", function(self)
@@ -292,15 +295,18 @@ function NS.CreateMainFrame()
     -------------------------------------------------------------------------
     -- BOTTOM TABS (Native PanelTabButtonTemplate with White inactive font)
     -------------------------------------------------------------------------
-    local tab1, tab2
+    local tab1, tab2, tab3
 
     local function UpdateTabColors()
         local activeID = PanelTemplates_GetSelectedTab(frame) or 1
-        local function ApplyTabFont(tab, isSelected)
+        local function ApplyTabFont(tab, isSelected, isDisabled)
             if not tab then return end
             local fs = tab.Text or (tab.GetFontString and tab:GetFontString())
             if fs then
-                if isSelected then
+                if isDisabled then
+                    fs:SetFontObject("GameFontDisableSmall")
+                    fs:SetTextColor(0.5, 0.5, 0.5)
+                elseif isSelected then
                     fs:SetFontObject("GameFontNormalSmall")
                     fs:SetTextColor(1.0, 0.82, 0.0) -- Gold for active
                 else
@@ -309,8 +315,9 @@ function NS.CreateMainFrame()
                 end
             end
         end
-        ApplyTabFont(tab1, activeID == 1)
-        ApplyTabFont(tab2, activeID == 2)
+        ApplyTabFont(tab1, activeID == 1, false)
+        ApplyTabFont(tab2, activeID == 2, false)
+        ApplyTabFont(tab3, false, true)
     end
 
     local function CreateTab(id, tabID, text)
@@ -327,13 +334,37 @@ function NS.CreateMainFrame()
         return tab
     end
 
-    tab1 = CreateTab(1, "dungeons", "Dungeons")
+    tab1 = CreateTab(1, "dungeons", L["Dungeons"] or "Dungeons")
     tab1:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 12, 2)
 
-    tab2 = CreateTab(2, "wishlist", "Wishlist")
+    tab2 = CreateTab(2, "wishlist", L["Wishlist"] or "Wishlist")
     tab2:SetPoint("LEFT", tab1, "RIGHT", 4, 0)
 
-    PanelTemplates_SetNumTabs(frame, 2)
+    -- Tab 3: Raids (Coming Soon - disabled)
+    tab3 = CreateFrame("Button", "$parentTab3", frame, "PanelTabButtonTemplate")
+    tab3:SetID(3)
+    tab3:SetText(L["Raids"] or "Raids")
+    tab3.tabID = "raids"
+    tab3:SetPoint("LEFT", tab2, "RIGHT", 4, 0)
+    tab3:Disable()
+    tab3:SetMotionScriptsWhileDisabled(true)
+    tab3:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(L["Raids"] or "Raids", 1, 1, 1)
+        GameTooltip:AddLine(L["Coming Soon"] or "Coming Soon", 1, 0.82, 0)
+        GameTooltip:Show()
+    end)
+    tab3:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+
+    -- Addon version above Dungeons tab in muted gray
+    local versionText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    versionText:SetPoint("BOTTOMLEFT", tab1, "TOPLEFT", 6, 9)
+    versionText:SetText("v" .. (NS.VERSION or "1.0.0"))
+    frame.versionText = versionText
+
+    PanelTemplates_SetNumTabs(frame, 3)
     PanelTemplates_SetTab(frame, 1)
     UpdateTabColors()
 
@@ -344,7 +375,7 @@ function NS.CreateMainFrame()
 
     local function UpdateToggleAllText()
         local hasExpanded = NS.HasExpandedDungeons and NS.HasExpandedDungeons()
-        toggleAllBtn:SetText(hasExpanded and "Collapse All" or "Expand All")
+        toggleAllBtn:SetText(hasExpanded and (L["Collapse All"] or "Collapse All") or (L["Expand All"] or "Expand All"))
     end
     NS.UpdateToggleAllButton = UpdateToggleAllText
 

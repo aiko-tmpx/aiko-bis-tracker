@@ -2,13 +2,15 @@
 ## Title: |cffA330C9Aiko|r BiS Tracker
 ## Notes: Compact dungeon loot browser and wishlist tracker for WoW Classic / Forever.
 ## Author: Aiko
-## Version: 0.1.0
+## Version: 1.0.0
 ## X-Website: https://github.com/aiko-tmpx/aiko-bis-tracker
 ## SavedVariables: AikoBiSTrackerDB
 ## SavedVariablesPerCharacter: AikoBiSTrackerCharDB
 ## OptionalDeps: ForeverDungeonJournal
 
 Data\Dungeons.lua
+Localization\Localization.lua
+Localization\ruRU.lua
 Core\Bootstrap.lua
 Core\FilterService.lua
 UI\MatrixView.lua

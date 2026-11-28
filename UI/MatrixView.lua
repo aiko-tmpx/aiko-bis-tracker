@@ -45,8 +45,8 @@ local DUNGEON_ICONS = {
     ["Blackrock"]   = "Interface\\Icons\\Spell_Fire_Volcano",
     ["Scholomance"] = "Interface\\Icons\\Spell_Shadow_DarkSummoning",
     ["Stratholme"]  = "Interface\\Icons\\Spell_Shadow_DeathScream",
-    ["Dire Maul"]   = "Interface\\Icons\\INV_Misc_Rune_01",
-    ["Sunken"]      = "Interface\\Icons\\INV_Misc_Idol_01",
+    ["Dire Maul"]   = "Interface\\Icons\\Achievement_Reputation_Ogre",
+    ["Sunken"]      = "Interface\\Icons\\INV_Misc_Head_Dragon_Green",
     ["Maraudon"]    = "Interface\\Icons\\INV_Misc_Gem_Emerald_01",
     ["Zul'Farrak"]  = "Interface\\Icons\\INV_Misc_Idol_02",
     ["Razorfen"]    = "Interface\\Icons\\INV_Misc_MonsterClaw_04",
@@ -60,6 +60,14 @@ local DUNGEON_ICONS = {
     ["Blackmaw"]    = "Interface\\Icons\\Ability_Racial_BearForm",
     ["Ragefire"]    = "Interface\\Icons\\Spell_Fire_Fire",
     ["Stockade"]    = "Interface\\Icons\\INV_Misc_Key_01",
+    ["Shaper"]      = "Interface\\Icons\\Ability_Mount_Raptor",
+    ["Krol'dok"]    = "Interface\\Icons\\Spell_Shadow_Twilight",
+    ["Drowned"]     = "Interface\\Icons\\INV_Misc_MonsterHead_02",
+    ["Dalaran"]     = "Interface\\Icons\\Spell_Arcane_TeleportDalaran",
+    ["Wetlands"]    = "Interface\\Icons\\Ability_Hunter_Pet_Crocolisk",
+    ["Blackfathom"] = "Interface\\Icons\\INV_Misc_NagaMale",
+    ["Lordaeron"]   = "Interface\\Icons\\INV_Shield_1H_Lordaeron_D_01",
+    ["Thanes"]      = "Interface\\Icons\\INV_Misc_Head_Dwarf_01",
     ["Onyxia"]      = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
     ["Molten Core"] = "Interface\\Icons\\Spell_Fire_LavaSpawn",
 }
@@ -67,7 +75,7 @@ local DUNGEON_ICONS = {
 local function GetDungeonIcon(name)
     if not name then return "Interface\\Icons\\INV_Misc_GroupLooking" end
     for keyword, icon in pairs(DUNGEON_ICONS) do
-        if string.find(name, keyword) then
+        if string.find(name, keyword, 1, true) then
             return icon
         end
     end
@@ -146,12 +154,13 @@ end
 local function OpenItemContextMenu(btn)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
     MenuUtil.CreateContextMenu(btn, function(owner, rootDescription)
-        rootDescription:CreateTitle("Set Favorite")
+        local L = NS.L or {}
+        rootDescription:CreateTitle(L["Set Favorite"] or "Set Favorite")
 
         local currentTier = NS.GetFavoriteTier(btn.itemID)
 
         rootDescription:CreateRadio(
-            "Best in Slot",
+            L["Best in Slot"] or "Best in Slot",
             function() return currentTier == 1 end,
             function()
                 NS.SetFavoriteTier(btn.itemID, 1)
@@ -159,7 +168,7 @@ local function OpenItemContextMenu(btn)
         )
 
         rootDescription:CreateRadio(
-            "Must have",
+            L["Must have"] or "Must have",
             function() return currentTier == 2 end,
             function()
                 NS.SetFavoriteTier(btn.itemID, 2)
@@ -167,7 +176,7 @@ local function OpenItemContextMenu(btn)
         )
 
         rootDescription:CreateRadio(
-            "Nice to have",
+            L["Nice to have"] or "Nice to have",
             function() return currentTier == 3 end,
             function()
                 NS.SetFavoriteTier(btn.itemID, 3)
@@ -176,11 +185,59 @@ local function OpenItemContextMenu(btn)
 
         if currentTier then
             rootDescription:CreateDivider()
-            rootDescription:CreateButton("Remove", function()
+            rootDescription:CreateButton(L["Remove"] or "Remove", function()
                 NS.SetFavoriteTier(btn.itemID, nil)
             end)
         end
     end)
+end
+
+-- Check if item is owned (equipped, in bags, or in bank)
+function NS.IsItemOwned(itemID)
+    if not itemID then return false end
+    return C_Item.IsEquippedItem(itemID) or (C_Item.GetItemCount(itemID, true) > 0)
+end
+
+-- Unified BiS Tooltip Renderer (KeystoneLoot style)
+function NS.AddTooltipLines(tooltip, itemID, dungeonName, bossName, isInternal)
+    if not itemID then return end
+
+    local info = NS.ItemIndex and NS.ItemIndex[itemID]
+    dungeonName = dungeonName or (info and info.dungeon)
+    bossName = bossName or (info and info.boss)
+    local tier = NS.GetFavoriteTier(itemID)
+
+    -- For external tooltips: only show if item is a favorite OR has a known drop source in our DB
+    if not isInternal and not tier and not info then
+        return
+    end
+
+    local L = NS.L or {}
+    local locDungeon = dungeonName and NS.LocDungeon(dungeonName)
+    local locBoss = bossName and NS.LocBoss(bossName)
+
+    tooltip:AddLine(" ")
+    tooltip:AddLine("|cffA330C9Aiko BiS Tracker|r")
+
+    if tier and TIER_NAMES[tier] and TIER_TEXTURES[tier] then
+        local colorStr = (tier == 1 and "cffffd100") or (tier == 2 and "cffff4060") or "cff00ff00"
+        local tierLabel = L[TIER_NAMES[tier]] or TIER_NAMES[tier]
+        tooltip:AddLine(string.format("|T%s:14:14:0:0|t |%s%s|r", TIER_TEXTURES[tier], colorStr, tierLabel))
+    end
+
+    if locDungeon and locBoss then
+        tooltip:AddLine(string.format("|A:questlog-questtypeicon-dungeon:14:14:0:0|a |cffffd100%s - %s|r", locDungeon, locBoss))
+    elseif locBoss then
+        tooltip:AddLine(string.format("|A:questlog-questtypeicon-dungeon:14:14:0:0|a |cffffd100%s|r", locBoss))
+    end
+
+    if NS.IsItemOwned(itemID) then
+        tooltip:AddLine(string.format("|A:common-icon-checkmark:14:14:0:0|a |cff00ff00%s|r", L["Already collected"] or "Already collected"))
+    end
+
+    if isInternal then
+        tooltip:AddLine(string.format("|cff808080%s|r", L["Right-Click: Set tier"] or "Right-Click: Set tier"))
+    end
 end
 
 -- Create a clean item button inside a boss row (crisp 36x36)
@@ -200,13 +257,7 @@ local function CreateItemButton(parent, index)
     local iconBorder = btn:CreateTexture(nil, "OVERLAY", nil, 1)
     iconBorder:SetPoint("TOPLEFT", btn, "TOPLEFT", -2, 2)
     iconBorder:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 2, -2)
-    local ok = false
-    if iconBorder.SetAtlas then
-        ok = pcall(iconBorder.SetAtlas, iconBorder, "Professions-Slot-Frame")
-    end
-    if not ok or not iconBorder:GetTexture() then
-        iconBorder:SetTexture("Interface\\Common\\WhiteIconFrame")
-    end
+    iconBorder:SetAtlas("Professions-Slot-Frame")
     iconBorder:SetBlendMode("BLEND")
     btn.IconBorder = iconBorder
     btn.border = iconBorder
@@ -215,11 +266,7 @@ local function CreateItemButton(parent, index)
     local iconBorderGlow = btn:CreateTexture(nil, "OVERLAY", nil, 2)
     iconBorderGlow:SetPoint("TOPLEFT", btn, "TOPLEFT", -2, 2)
     iconBorderGlow:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 2, -2)
-    if ok and iconBorderGlow.SetAtlas then
-        pcall(iconBorderGlow.SetAtlas, iconBorderGlow, "Professions-Slot-Frame")
-    else
-        iconBorderGlow:SetTexture("Interface\\Common\\WhiteIconFrame")
-    end
+    iconBorderGlow:SetAtlas("Professions-Slot-Frame")
     iconBorderGlow:SetBlendMode("ADD")
     btn.IconBorderGlow = iconBorderGlow
 
@@ -235,23 +282,26 @@ local function CreateItemButton(parent, index)
     tierBadge:Hide()
     btn.tierBadge = tierBadge
 
+    -- Owned checkmark (from KeystoneLoot): 18x18 at (-4, 4) top left
+    local ownedCheck = btn:CreateTexture(nil, "OVERLAY", nil, 7)
+    ownedCheck:SetSize(18, 18)
+    ownedCheck:SetPoint("TOPLEFT", btn, "TOPLEFT", -4, 4)
+    ownedCheck:SetAtlas("common-icon-checkmark")
+    ownedCheck:Hide()
+    btn.ownedCheck = ownedCheck
+
     -- Tooltip & Click
     btn:SetScript("OnEnter", function(self)
         if not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip.AikoBiSTrackerInternal = true
         GameTooltip:SetItemByID(self.itemID)
-        GameTooltip:AddLine(" ")
-        GameTooltip:AddLine("Drops from: |cffffffff" .. (self.bossName or "Boss") .. "|r", 1, 0.82, 0)
-        local tier = NS.GetFavoriteTier(self.itemID)
-        if tier and TIER_NAMES[tier] and TIER_TEXTURES[tier] then
-            local colorStr = (tier == 1 and "cffffd100") or (tier == 2 and "cffff4060") or "cff00ff00"
-            GameTooltip:AddLine(string.format("|T%s:14:14:0:0|t |%s%s|r", TIER_TEXTURES[tier], colorStr, TIER_NAMES[tier]))
-        end
-        GameTooltip:AddLine("|cff808080Right-Click: Set tier|r")
+        NS.AddTooltipLines(GameTooltip, self.itemID, self.dungeonName, self.bossName, true)
         GameTooltip:Show()
     end)
 
     btn:SetScript("OnLeave", function()
+        GameTooltip.AikoBiSTrackerInternal = nil
         GameTooltip:Hide()
     end)
 
@@ -259,15 +309,10 @@ local function CreateItemButton(parent, index)
         if not self.itemID then return end
         if button == "RightButton" then
             OpenItemContextMenu(self)
-        elseif IsModifiedClick("CHATLINK") then
-            local _, link = GetItemInfo(self.itemID)
-            if link and ChatEdit_InsertLink then
-                ChatEdit_InsertLink(link)
-            end
-        elseif IsModifiedClick("DRESSUP") then
-            local _, link = GetItemInfo(self.itemID)
-            if link and DressUpItemLink then
-                DressUpItemLink(link)
+        elseif IsModifierKeyDown and IsModifierKeyDown() then
+            local link = (C_Item and C_Item.GetItemInfo and select(2, C_Item.GetItemInfo(self.itemID))) or (GetItemInfo and select(2, GetItemInfo(self.itemID)))
+            if link and HandleModifiedItemClick then
+                HandleModifiedItemClick(link)
             end
         end
     end)
@@ -309,15 +354,19 @@ local function GetBossRow(dungeonRow, index)
         divider:SetColorTexture(0, 0, 0, 0.35)
         f.divider = divider
 
-        -- Boss Icon: 14x14 px, 22px left indentation
+        -- Boss Icon: 18x18 px, 18px left indentation
         local icon = f:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(14, 14)
-        icon:SetPoint("LEFT", f, "LEFT", 22, 0)
+        icon:SetSize(18, 18)
+        icon:SetPoint("LEFT", f, "LEFT", 18, 0)
         f.icon = icon
 
-        -- Boss Name font: GameFontHighlight, warm light gray (0.88, 0.86, 0.82), 6px from icon
+        -- Boss Name font: 13 px, warm light gray (0.88, 0.86, 0.82), 9px from icon
         local name = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        name:SetPoint("LEFT", icon, "RIGHT", 6, 0)
+        local fontPath, _, fontFlags = name:GetFont()
+        if fontPath then
+            name:SetFont(fontPath, 13, fontFlags)
+        end
+        name:SetPoint("LEFT", icon, "RIGHT", 9, 0)
         name:SetTextColor(0.88, 0.86, 0.82)
         name:SetWidth(170)
         name:SetJustifyH("LEFT")
@@ -348,27 +397,11 @@ local function CreateDungeonRow(parent)
     banner:SetHeight(HEADER_HEIGHT)
     banner:RegisterForClicks("LeftButtonUp")
 
-    -- Native Dragonflight Expand Header Atlas or warm gold gradient
+    -- Thematic warm dark-gold gradient banner
     local bannerBg = banner:CreateTexture(nil, "BACKGROUND")
     bannerBg:SetAllPoints()
-    local hasAtlas = false
-    if bannerBg.SetAtlas then
-        local ok = pcall(bannerBg.SetAtlas, bannerBg, "Options_ListExpand_Bg", true)
-        if ok and bannerBg:GetTexture() then
-            hasAtlas = true
-        else
-            ok = pcall(bannerBg.SetAtlas, bannerBg, "Professions-recipe-header-bg", true)
-            if ok and bannerBg:GetTexture() then hasAtlas = true end
-        end
-    end
-    if not hasAtlas then
-        bannerBg:SetTexture("Interface\\Buttons\\WHITE8X8")
-        if bannerBg.SetGradient then
-            bannerBg:SetGradient("HORIZONTAL", CreateColor(0.24, 0.17, 0.05, 0.85), CreateColor(0.08, 0.08, 0.09, 0.95))
-        else
-            bannerBg:SetColorTexture(0.12, 0.10, 0.08, 0.95)
-        end
-    end
+    bannerBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    bannerBg:SetGradient("HORIZONTAL", CreateColor(0.24, 0.17, 0.05, 0.85), CreateColor(0.08, 0.08, 0.09, 0.95))
     banner.bg = bannerBg
 
     -- Top 1px subtle bronze/gold highlight
@@ -402,16 +435,7 @@ local function CreateDungeonRow(parent)
     local iconBorder = iconFrame:CreateTexture(nil, "OVERLAY", nil, 1)
     iconBorder:SetPoint("TOPLEFT", iconFrame, "TOPLEFT", -2, 2)
     iconBorder:SetPoint("BOTTOMRIGHT", iconFrame, "BOTTOMRIGHT", 2, -2)
-    local ok = false
-    if iconBorder.SetAtlas then
-        ok = pcall(iconBorder.SetAtlas, iconBorder, "Professions-Slot-Frame")
-        if not ok or not iconBorder:GetTexture() then
-            ok = pcall(iconBorder.SetAtlas, iconBorder, "bags-item-slot64")
-        end
-    end
-    if not ok or not iconBorder:GetTexture() then
-        iconBorder:SetTexture("Interface\\Common\\WhiteIconFrame")
-    end
+    iconBorder:SetAtlas("Professions-Slot-Frame")
     iconBorder:SetVertexColor(0.55, 0.45, 0.30)
     banner.iconBorder = iconBorder
 
@@ -493,30 +517,22 @@ function MatrixView.Init(parentFrame)
 
     local container = parentFrame.Inset or parentFrame
     local scrollFrame = CreateFrame("ScrollFrame", "AikoBiSTrackerScrollFrame", container, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetPoint("TOPLEFT", container, "TOPLEFT", 4, -4)
-    scrollFrame:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -27, 4)
+    scrollFrame:SetPoint("TOPLEFT", container, "TOPLEFT", 2, -4)
+    scrollFrame:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -23, 4)
 
     local content = CreateFrame("Frame", nil, scrollFrame)
-    content:SetSize(scrollFrame:GetWidth() or 560, 1)
+    content:SetSize(scrollFrame:GetWidth() or 561, 1)
     scrollFrame:SetScrollChild(content)
 
     -- Native Dragonflight MinimalScrollBar
-    local scrollBar = nil
-    pcall(function()
-        scrollBar = CreateFrame("EventFrame", "AikoBiSTrackerScrollBar", container, "MinimalScrollBar")
-    end)
+    local scrollBar = CreateFrame("EventFrame", "AikoBiSTrackerScrollBar", container, "MinimalScrollBar")
+    scrollBar:SetPoint("TOPRIGHT", container, "TOPRIGHT", -9, -4)
+    scrollBar:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -9, 4)
 
-    if scrollBar then
-        scrollBar:SetPoint("TOPRIGHT", container, "TOPRIGHT", -9, -4)
-        scrollBar:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -9, 4)
+    local oldBar = _G["AikoBiSTrackerScrollFrameScrollBar"]
+    if oldBar then oldBar:Hide() end
 
-        local oldBar = _G["AikoBiSTrackerScrollFrameScrollBar"]
-        if oldBar then oldBar:Hide() end
-
-        if ScrollUtil and ScrollUtil.InitScrollFrameWithScrollBar then
-            pcall(ScrollUtil.InitScrollFrameWithScrollBar, scrollFrame, scrollBar)
-        end
-    end
+    ScrollUtil.InitScrollFrameWithScrollBar(scrollFrame, scrollBar)
 
     MatrixView.scrollFrame = scrollFrame
     MatrixView.scrollBar = scrollBar
@@ -526,6 +542,9 @@ end
 -- Refresh and render the matrix grouped by boss
 function MatrixView.Refresh()
     if not MatrixView.content then return end
+
+    local scrollWidth = MatrixView.scrollFrame and MatrixView.scrollFrame:GetWidth()
+    MatrixView.content:SetWidth((scrollWidth and scrollWidth > 100) and scrollWidth or 561)
 
     if AikoBiSTrackerCharDB and AikoBiSTrackerCharDB.collapsedDungeons then
         NS.collapsedDungeons = AikoBiSTrackerCharDB.collapsedDungeons
@@ -596,7 +615,7 @@ function MatrixView.Refresh()
 
         totalVisibleItems = totalVisibleItems + totalItems
 
-        row.banner.titleText:SetText(d.name)
+        row.banner.titleText:SetText(NS.LocDungeon(d.name))
         row.banner.dungeonIcon:SetTexture(GetDungeonIcon(d.name))
         row.banner.infoText:SetText(string.format("|cffffd100%s|r", d.level or "??"))
 
@@ -664,27 +683,15 @@ function MatrixView.Refresh()
 
             for bIdx, bossData in ipairs(bosses) do
                 local bossRow = GetBossRow(row, bIdx)
-                bossRow.name:SetText(bossData.name)
+                bossRow.name:SetText(NS.LocBoss(bossData.name))
                 bossRow.name:SetTextColor(0.88, 0.86, 0.82)
 
-                -- Icon: DungeonSkull (desaturated bronze) or Bag for Trash
-                local isTrash = string.find(bossData.name or "", "Trash") ~= nil
-                if isTrash then
-                    bossRow.icon:SetTexture("Interface\\Icons\\INV_Misc_Bag_08")
-                    bossRow.icon:SetTexCoord(0.10, 0.90, 0.10, 0.90)
-                    bossRow.icon:SetDesaturated(false)
-                    bossRow.icon:SetVertexColor(1, 1, 1)
+                -- Icon: DungeonSkull or Greed Coin for Trash (18x18 px, native Blizzard colors)
+                bossRow.icon:SetSize(18, 18)
+                if string.find(bossData.name or "", "Trash") then
+                    bossRow.icon:SetAtlas("lootroll-icon-greed")
                 else
-                    bossRow.icon:SetTexCoord(0, 1, 0, 1)
-                    local hasAtlas = false
-                    if bossRow.icon.SetAtlas then
-                        hasAtlas = pcall(bossRow.icon.SetAtlas, bossRow.icon, "DungeonSkull")
-                    end
-                    if not hasAtlas or not bossRow.icon:GetTexture() then
-                        bossRow.icon:SetTexture("Interface\\TargetingFrame\\UI-TargetingFrame-Skull")
-                    end
-                    bossRow.icon:SetDesaturated(true)
-                    bossRow.icon:SetVertexColor(0.78, 0.73, 0.63)
+                    bossRow.icon:SetAtlas("DungeonSkull")
                 end
 
                 -- Full-width zebra background (r=0.11, g=0.10, b=0.09 even / r=0.15, g=0.14, b=0.13 odd)
@@ -710,11 +717,11 @@ function MatrixView.Refresh()
                 bossRow.icon:ClearAllPoints()
                 bossRow.name:ClearAllPoints()
                 if numLines > 1 then
-                    bossRow.icon:SetPoint("TOPLEFT", bossRow, "TOPLEFT", 22, -14)
-                    bossRow.name:SetPoint("LEFT", bossRow.icon, "RIGHT", 6, 0)
+                    bossRow.icon:SetPoint("TOPLEFT", bossRow, "TOPLEFT", 18, -14)
+                    bossRow.name:SetPoint("LEFT", bossRow.icon, "RIGHT", 9, 0)
                 else
-                    bossRow.icon:SetPoint("LEFT", bossRow, "LEFT", 22, 0)
-                    bossRow.name:SetPoint("LEFT", bossRow.icon, "RIGHT", 6, 0)
+                    bossRow.icon:SetPoint("LEFT", bossRow, "LEFT", 18, 0)
+                    bossRow.name:SetPoint("LEFT", bossRow.icon, "RIGHT", 9, 0)
                 end
                 bossRow:Show()
 
@@ -732,6 +739,7 @@ function MatrixView.Refresh()
                     local item = bossData.items[itemIdx]
                     btn.itemID = item.id
                     btn.bossName = bossData.name
+                    btn.dungeonName = d.name
 
                     local iconTex = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(item.id) or GetItemIcon(item.id)
                     btn.icon:SetTexture(iconTex or "Interface\\Icons\\INV_Misc_QuestionMark")
@@ -750,6 +758,19 @@ function MatrixView.Refresh()
                         btn.tierBadge:Show()
                     else
                         btn.tierBadge:Hide()
+                    end
+
+                    local isOwned = NS.IsItemOwned(item.id)
+                    if isOwned then
+                        btn.ownedCheck:Show()
+                        btn.icon:SetAlpha(0.4)
+                        if btn.IconBorder then btn.IconBorder:SetAlpha(0.6) end
+                        if btn.IconBorderGlow then btn.IconBorderGlow:SetAlpha(0.3) end
+                    else
+                        btn.ownedCheck:Hide()
+                        btn.icon:SetAlpha(1.0)
+                        if btn.IconBorder then btn.IconBorder:SetAlpha(1.0) end
+                        if btn.IconBorderGlow then btn.IconBorderGlow:SetAlpha(1.0) end
                     end
 
                     btn:Show()
@@ -786,5 +807,43 @@ function MatrixView.Refresh()
     end
     if NS.UpdateToggleAllButton then
         NS.UpdateToggleAllButton()
+    end
+end
+
+-- Global Tooltip Hook (bags, chat links, character frame, dungeon journal, etc.)
+local function OnTooltipSetItemGlobal(tooltip, tooltipData)
+    if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then
+        return
+    end
+    if tooltip.AikoBiSTrackerInternal then
+        return
+    end
+    if AikoBiSTrackerDB and AikoBiSTrackerDB.showTooltips == false then
+        return
+    end
+
+    local itemID = tooltipData and tooltipData.id
+    if not itemID and tooltip.GetItem then
+        local _, link = tooltip:GetItem()
+        if link then
+            itemID = tonumber(link:match("item:(%d+)"))
+        end
+    end
+
+    if itemID then
+        NS.AddTooltipLines(tooltip, itemID, nil, nil, false)
+    end
+end
+
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, OnTooltipSetItemGlobal)
+elseif GameTooltip and GameTooltip.HookScript then
+    GameTooltip:HookScript("OnTooltipSetItem", function(tooltip)
+        OnTooltipSetItemGlobal(tooltip)
+    end)
+    if ItemRefTooltip and ItemRefTooltip.HookScript then
+        ItemRefTooltip:HookScript("OnTooltipSetItem", function(tooltip)
+            OnTooltipSetItemGlobal(tooltip)
+        end)
     end
 end
