@@ -28,6 +28,10 @@ luac.out
 *.out
 *.app
 
+# Node & Build artifacts
+node_modules/
+npm-debug.log*
+
 # IDE & Editor files
 .vscode/
 .idea/

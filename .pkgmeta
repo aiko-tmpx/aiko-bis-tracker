@@ -1,2 +1,10 @@
 package-as: AikoBiSTracker
 enable-nolib-creation: no
+
+ignore:
+  - .github
+  - .gitignore
+  - package.json
+  - package-lock.json
+  - scripts
+  - BACKLOG.md

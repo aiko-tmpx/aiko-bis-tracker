@@ -1,0 +1,12 @@
+{
+  "name": "aiko-bis-tracker",
+  "version": "0.1.0",
+  "description": "Compact dungeon loot browser and wishlist tracker for WoW Forever",
+  "private": true,
+  "scripts": {
+    "test": "node scripts/check.js"
+  },
+  "devDependencies": {
+    "luaparse": "^0.3.1"
+  }
+}
