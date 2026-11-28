@@ -5,8 +5,10 @@ curse-game-version:
   - 1.60.1
 
 ignore:
+  - .agents
   - .github
   - .gitignore
+  - node_modules
   - package.json
   - package-lock.json
   - scripts

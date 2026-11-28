@@ -167,7 +167,6 @@ function NS.CreateMainFrame()
     local sorts = {
         { key = "LVL_DESC", label = L["Level (High-Low)"] or "Level (High-Low)" },
         { key = "LVL_ASC", label = L["Level (Low-High)"] or "Level (Low-High)" },
-        { key = "ALPHA", label = L["Name (A-Z)"] or "Name (A-Z)" },
     }
 
     local function GetSlotLabel(slotKey)
@@ -249,7 +248,11 @@ function NS.CreateMainFrame()
     sortDropdown:SetSize(UI_CONFIG.DROPDOWN_SORT_WIDTH, UI_CONFIG.TOOLBAR_HEIGHT)
     sortDropdown:SetPoint("LEFT", slotDropdown, "RIGHT", 6, 0)
     sortDropdown.disableSelectionText = true
-    sortDropdown:SetText(sorts[1].label)
+    if NS.CurrentFilterOptions.sortBy ~= "LVL_DESC" and NS.CurrentFilterOptions.sortBy ~= "LVL_ASC" then
+        NS.CurrentFilterOptions.sortBy = "LVL_DESC"
+    end
+    local currentSortLabel = (NS.CurrentFilterOptions.sortBy == "LVL_ASC") and sorts[2].label or sorts[1].label
+    sortDropdown:SetText(currentSortLabel)
     SetupDropdownStyle(sortDropdown)
 
     sortDropdown:SetupMenu(function(dropdown, rootDescription)
@@ -361,7 +364,7 @@ function NS.CreateMainFrame()
     -- Addon version above Dungeons tab in muted gray
     local versionText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     versionText:SetPoint("BOTTOMLEFT", tab1, "TOPLEFT", 6, 9)
-    versionText:SetText("v" .. (NS.VERSION or "1.0.1"))
+    versionText:SetText("v" .. (NS.VERSION or "1.0.2"))
     frame.versionText = versionText
 
     PanelTemplates_SetNumTabs(frame, 3)

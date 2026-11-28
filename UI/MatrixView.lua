@@ -89,7 +89,7 @@ NS.collapsedDungeons = {}
 function NS.HasExpandedDungeons()
     local dungeons = NS.Dungeons or {}
     for _, d in ipairs(dungeons) do
-        if not (NS.collapsedDungeons and NS.collapsedDungeons[d.name]) then
+        if NS.collapsedDungeons and NS.collapsedDungeons[d.name] == false then
             return true
         end
     end
@@ -101,54 +101,14 @@ function NS.ToggleCollapseAll(collapse)
     for _, dungeon in ipairs(NS.Dungeons or {}) do
         NS.collapsedDungeons[dungeon.name] = collapse
     end
-    if AikoBiSTrackerCharDB then
-        AikoBiSTrackerCharDB.collapsedDungeons = NS.collapsedDungeons
-    end
     if NS.MatrixView and NS.MatrixView.Refresh then
         NS.MatrixView.Refresh()
     end
 end
 
--- Tier configurations and KeystoneLoot textures
--- Note: in KeystoneLoot assets, tier_must is the Gold Star, tier_bis is the Red Heart, tier_nice is the Flame
-local TIER_TEXTURES = {
-    [1] = "Interface\\AddOns\\AikoBiSTracker\\Assets\\tier_must", -- Gold Star (Best in Slot)
-    [2] = "Interface\\AddOns\\AikoBiSTracker\\Assets\\tier_bis",  -- Red Heart (Must have)
-    [3] = "Interface\\AddOns\\AikoBiSTracker\\Assets\\tier_nice", -- Flame (Nice to have)
-}
-
-local TIER_NAMES = {
-    [1] = "Best in Slot",
-    [2] = "Must have",
-    [3] = "Nice to have",
-}
-
-function NS.GetFavoriteTier(itemID)
-    if not (AikoBiSTrackerCharDB and AikoBiSTrackerCharDB.favorites) then return nil end
-    local tier = AikoBiSTrackerCharDB.favorites[itemID]
-    if tier == true then return 1 end
-    return tier
-end
-
-function NS.SetFavoriteTier(itemID, tier)
-    if not AikoBiSTrackerCharDB then return end
-    AikoBiSTrackerCharDB.favorites = AikoBiSTrackerCharDB.favorites or {}
-    AikoBiSTrackerCharDB.favorites[itemID] = tier
-    if NS.MatrixView and NS.MatrixView.Refresh then
-        NS.MatrixView.Refresh()
-    end
-end
-
--- Toggle favorite helper (default to BiS)
-function NS.ToggleFavorite(itemID)
-    if not AikoBiSTrackerCharDB then return end
-    local current = NS.GetFavoriteTier(itemID)
-    if current then
-        NS.SetFavoriteTier(itemID, nil)
-    else
-        NS.SetFavoriteTier(itemID, 1)
-    end
-end
+-- Aliases for Wishlist tiers (defined in Core/WishlistService.lua)
+local TIER_TEXTURES = NS.TIER_TEXTURES
+local TIER_NAMES = NS.TIER_NAMES
 
 -- Context menu for selecting item favorite tier (Right-click, clean Blizzlike radio text)
 local function OpenItemContextMenu(btn)
@@ -192,53 +152,6 @@ local function OpenItemContextMenu(btn)
     end)
 end
 
--- Check if item is owned (equipped, in bags, or in bank)
-function NS.IsItemOwned(itemID)
-    if not itemID then return false end
-    return C_Item.IsEquippedItem(itemID) or (C_Item.GetItemCount(itemID, true) > 0)
-end
-
--- Unified BiS Tooltip Renderer (KeystoneLoot style)
-function NS.AddTooltipLines(tooltip, itemID, dungeonName, bossName, isInternal)
-    if not itemID then return end
-
-    local info = NS.ItemIndex and NS.ItemIndex[itemID]
-    dungeonName = dungeonName or (info and info.dungeon)
-    bossName = bossName or (info and info.boss)
-    local tier = NS.GetFavoriteTier(itemID)
-
-    -- For external tooltips: only show if item is a favorite OR has a known drop source in our DB
-    if not isInternal and not tier and not info then
-        return
-    end
-
-    local L = NS.L or {}
-    local locDungeon = dungeonName and NS.LocDungeon(dungeonName)
-    local locBoss = bossName and NS.LocBoss(bossName)
-
-    tooltip:AddLine(" ")
-    tooltip:AddLine("|cffA330C9Aiko BiS Tracker|r")
-
-    if tier and TIER_NAMES[tier] and TIER_TEXTURES[tier] then
-        local colorStr = (tier == 1 and "cffffd100") or (tier == 2 and "cffff4060") or "cff00ff00"
-        local tierLabel = L[TIER_NAMES[tier]] or TIER_NAMES[tier]
-        tooltip:AddLine(string.format("|T%s:14:14:0:0|t |%s%s|r", TIER_TEXTURES[tier], colorStr, tierLabel))
-    end
-
-    if locDungeon and locBoss then
-        tooltip:AddLine(string.format("|A:questlog-questtypeicon-dungeon:14:14:0:0|a |cffffd100%s - %s|r", locDungeon, locBoss))
-    elseif locBoss then
-        tooltip:AddLine(string.format("|A:questlog-questtypeicon-dungeon:14:14:0:0|a |cffffd100%s|r", locBoss))
-    end
-
-    if NS.IsItemOwned(itemID) then
-        tooltip:AddLine(string.format("|A:common-icon-checkmark:14:14:0:0|a |cff00ff00%s|r", L["Already collected"] or "Already collected"))
-    end
-
-    if isInternal then
-        tooltip:AddLine(string.format("|cff808080%s|r", L["Right-Click: Set tier"] or "Right-Click: Set tier"))
-    end
-end
 
 -- Create a clean item button inside a boss row (crisp 36x36)
 local function CreateItemButton(parent, index)
@@ -546,9 +459,6 @@ function MatrixView.Refresh()
     local scrollWidth = MatrixView.scrollFrame and MatrixView.scrollFrame:GetWidth()
     MatrixView.content:SetWidth((scrollWidth and scrollWidth > 100) and scrollWidth or 561)
 
-    if AikoBiSTrackerCharDB and AikoBiSTrackerCharDB.collapsedDungeons then
-        NS.collapsedDungeons = AikoBiSTrackerCharDB.collapsedDungeons
-    end
 
     local options = NS.CurrentFilterOptions or {
         classKey = "ROGUE",
@@ -561,7 +471,7 @@ function MatrixView.Refresh()
     local dungeons = NS.Dungeons or {}
     local filteredList = {}
 
-    for _, dungeon in ipairs(dungeons) do
+    for dIdx, dungeon in ipairs(dungeons) do
         local relevantBosses, totalItems, wishlistCount = NS.FilterService.FilterDungeonBosses(dungeon, {
             classKey = options.classKey,
             slotKey = options.slotKey,
@@ -572,6 +482,7 @@ function MatrixView.Refresh()
         if #relevantBosses > 0 then
             table.insert(filteredList, {
                 data = dungeon,
+                origIndex = dIdx,
                 bosses = relevantBosses,
                 totalItems = totalItems,
                 wishlistCount = wishlistCount,
@@ -583,17 +494,23 @@ function MatrixView.Refresh()
     local sortBy = options.sortBy or "LVL_DESC"
     table.sort(filteredList, function(a, b)
         if sortBy == "LVL_DESC" then
+            if a.data.minLevel ~= b.data.minLevel then
+                return a.data.minLevel > b.data.minLevel
+            end
             if a.data.maxLevel ~= b.data.maxLevel then
                 return a.data.maxLevel > b.data.maxLevel
             end
-            return a.data.name < b.data.name
+            return a.origIndex > b.origIndex
         elseif sortBy == "LVL_ASC" then
             if a.data.minLevel ~= b.data.minLevel then
                 return a.data.minLevel < b.data.minLevel
             end
-            return a.data.name < b.data.name
+            if a.data.maxLevel ~= b.data.maxLevel then
+                return a.data.maxLevel < b.data.maxLevel
+            end
+            return a.origIndex < b.origIndex
         else
-            return a.data.name < b.data.name
+            return a.origIndex < b.origIndex
         end
     end)
 
@@ -611,7 +528,10 @@ function MatrixView.Refresh()
         local bosses = entry.bosses
         local totalItems = entry.totalItems
         local wishlistCount = entry.wishlistCount
-        local isCollapsed = (NS.collapsedDungeons[d.name] == true)
+        local isCollapsed = (NS.collapsedDungeons[d.name] ~= false)
+        if options.search and options.search ~= "" then
+            isCollapsed = false
+        end
 
         totalVisibleItems = totalVisibleItems + totalItems
 
@@ -658,9 +578,6 @@ function MatrixView.Refresh()
                 NS.ToggleCollapseAll(not isCollapsed)
             else
                 NS.collapsedDungeons[d.name] = not isCollapsed
-                if AikoBiSTrackerCharDB then
-                    AikoBiSTrackerCharDB.collapsedDungeons = NS.collapsedDungeons
-                end
                 MatrixView.Refresh()
             end
         end)
@@ -810,40 +727,4 @@ function MatrixView.Refresh()
     end
 end
 
--- Global Tooltip Hook (bags, chat links, character frame, dungeon journal, etc.)
-local function OnTooltipSetItemGlobal(tooltip, tooltipData)
-    if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then
-        return
-    end
-    if tooltip.AikoBiSTrackerInternal then
-        return
-    end
-    if AikoBiSTrackerDB and AikoBiSTrackerDB.showTooltips == false then
-        return
-    end
 
-    local itemID = tooltipData and tooltipData.id
-    if not itemID and tooltip.GetItem then
-        local _, link = tooltip:GetItem()
-        if link then
-            itemID = tonumber(link:match("item:(%d+)"))
-        end
-    end
-
-    if itemID then
-        NS.AddTooltipLines(tooltip, itemID, nil, nil, false)
-    end
-end
-
-if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
-    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, OnTooltipSetItemGlobal)
-elseif GameTooltip and GameTooltip.HookScript then
-    GameTooltip:HookScript("OnTooltipSetItem", function(tooltip)
-        OnTooltipSetItemGlobal(tooltip)
-    end)
-    if ItemRefTooltip and ItemRefTooltip.HookScript then
-        ItemRefTooltip:HookScript("OnTooltipSetItem", function(tooltip)
-            OnTooltipSetItemGlobal(tooltip)
-        end)
-    end
-end

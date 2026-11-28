@@ -19,6 +19,8 @@ jobs:
 
       - name: Package Addon for CurseForge & GitHub Releases
         uses: BigWigsMods/packager@v2
+        with:
+          args: -n "{package-name}-{project-version}"
         env:
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
           CF_API_KEY: ${{ secrets.CF_API_KEY }}

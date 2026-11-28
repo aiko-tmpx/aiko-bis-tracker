@@ -194,6 +194,9 @@ NS.Dungeons = {
                 items = {
                     { id = 286981, name = "Death Bindings", slot = "Wrist, Mail", quality = 3, category = "MAIL" },
                     { id = 286977, name = "Sword of the Fallen", slot = "Two-Hand, Sword", quality = 3, category = "WEAPON" },
+                    { id = 286978, name = "Rotmender's Garb", slot = "Chest, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 286979, name = "Rotmender's Gloves", slot = "Hands, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 286980, name = "Rotmender's Sash", slot = "Waist, Cloth", quality = 3, category = "CLOTH" },
                 },
             },
         },
@@ -1373,6 +1376,7 @@ NS.Dungeons = {
                     { id = 253982, name = "Pattern: Filigreed Shadow Circlet", slot = "Recipe, Tailoring", quality = 3, category = "RECIPE" },
                     { id = 253984, name = "Pattern: Filigreed Pearly Circlet", slot = "Recipe, Tailoring", quality = 3, category = "RECIPE" },
                     { id = 253986, name = "Pattern: Filigreed Shining Circlet", slot = "Recipe, Tailoring", quality = 3, category = "RECIPE" },
+                    { id = 9461, name = "Charged Gear", slot = "Finger", quality = 3, category = "RING" },
                 },
             },
             {
@@ -2422,6 +2426,7 @@ NS.Dungeons = {
                 items = {
                     { id = 9411, name = "Rockshard Pauldrons", slot = "Shoulder, Mail", quality = 3, category = "MAIL" },
                     { id = 274431, name = "Sandstorm Staff", slot = "Two-Hand, Staff", quality = 3, category = "WEAPON" },
+                    { id = 9410, name = "Cragfists", slot = "Hands, Plate", quality = 3, category = "PLATE" },
                 },
             },
             {
@@ -2460,6 +2465,17 @@ NS.Dungeons = {
                     { id = 252919, name = "Pattern: Skycaller's Mail Gauntlets", slot = "Recipe, Leatherworking", quality = 3, category = "RECIPE" },
                     { id = 251404, name = "Plans: Sentinel's Gloves", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
                     { id = 251405, name = "Plans: Warder's Gloves", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
+                    { id = 11118, name = "Archaedic Stone", slot = "Finger", quality = 3, category = "RING" },
+                },
+            },
+            {
+                name = "Revelosh",
+                npcID = 6910,
+                items = {
+                    { id = 9389, name = "Revelosh's Spaulders", slot = "Shoulder, Leather", quality = 3, category = "LEATHER" },
+                    { id = 9388, name = "Revelosh's Armguards", slot = "Wrist, Mail", quality = 3, category = "MAIL" },
+                    { id = 9387, name = "Revelosh's Boots", slot = "Feet, Plate", quality = 3, category = "PLATE" },
+                    { id = 9390, name = "Revelosh's Gloves", slot = "Hands, Cloth", quality = 3, category = "CLOTH" },
                 },
             },
             {
@@ -2507,6 +2523,9 @@ NS.Dungeons = {
                     { id = 254096, name = "Pattern: Gilded Gloves", slot = "Recipe, Tailoring", quality = 3, category = "RECIPE" },
                     { id = 252920, name = "Pattern: Skirmisher's Mail Gauntlets", slot = "Recipe, Leatherworking", quality = 3, category = "RECIPE" },
                     { id = 251403, name = "Plans: Officer's Gloves", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
+                    { id = 274641, name = "Theka's Last Breath", slot = "Trinket", quality = 3, category = "TRINKET" },
+                    { id = 274639, name = "Sacrificial Chain Vest", slot = "Chest, Mail", quality = 3, category = "MAIL" },
+                    { id = 274638, name = "Sandfury Pauldrons", slot = "Shoulder, Mail", quality = 3, category = "MAIL" },
                 },
             },
             {
@@ -2523,6 +2542,9 @@ NS.Dungeons = {
                     { id = 252870, name = "Pattern: Skycaller's Leather Gauntlets", slot = "Recipe, Leatherworking", quality = 3, category = "RECIPE" },
                     { id = 251403, name = "Plans: Officer's Gloves", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
                     { id = 251405, name = "Plans: Warder's Gloves", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
+                    { id = 9379, name = "Sang'thraze the Deflector", slot = "One-Hand, Sword", quality = 3, category = "WEAPON" },
+                    { id = 9372, name = "Sul'thraze the Lasher", slot = "Two-Hand, Sword", quality = 4, category = "WEAPON" },
+                    { id = 9484, name = "Spellshock Leggings", slot = "Legs, Cloth", quality = 3, category = "CLOTH" },
                 },
             },
             {
@@ -2540,6 +2562,7 @@ NS.Dungeons = {
                     { id = 252870, name = "Pattern: Skycaller's Leather Gauntlets", slot = "Recipe, Leatherworking", quality = 3, category = "RECIPE" },
                     { id = 251404, name = "Plans: Sentinel's Gloves", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
                     { id = 251405, name = "Plans: Warder's Gloves", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
+                    { id = 274642, name = "Blood Ritual Ring", slot = "Finger", quality = 3, category = "RING" },
                 },
             },
             {
@@ -2550,6 +2573,8 @@ NS.Dungeons = {
                     { id = 252871, name = "Pattern: Mender's Leather Gauntlets", slot = "Recipe, Leatherworking", quality = 3, category = "RECIPE" },
                     { id = 252868, name = "Pattern: Skulker's Leather Gauntlets", slot = "Recipe, Leatherworking", quality = 3, category = "RECIPE" },
                     { id = 251400, name = "Plans: Warder's Boots", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
+                    { id = 274644, name = "Undying Headdress", slot = "Head, Mail", quality = 3, category = "MAIL" },
+                    { id = 274645, name = "Desert Ziggurat Drape", slot = "Back", quality = 3, category = "BACK" },
                 },
             },
             {
@@ -2579,6 +2604,7 @@ NS.Dungeons = {
                     { id = 251399, name = "Plans: Sentinel's Boots", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
                     { id = 251400, name = "Plans: Warder's Boots", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
                     { id = 251402, name = "Plans: Justicar's Boots", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
+                    { id = 274648, name = "The Desert Rose", slot = "Trinket", quality = 3, category = "TRINKET" },
                 },
             },
             {
@@ -2603,6 +2629,7 @@ NS.Dungeons = {
                 items = {
                     { id = 12470, name = "Sandstalker Ankleguards", slot = "Feet, Leather", quality = 3, category = "LEATHER" },
                     { id = 251400, name = "Plans: Warder's Boots", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
+                    { id = 274658, name = "Dune Hacker", slot = "Main Hand, Axe", quality = 3, category = "WEAPON" },
                 },
             },
             {
@@ -2637,6 +2664,7 @@ NS.Dungeons = {
                     { id = 252918, name = "Pattern: Stalker's Mail Gauntlets", slot = "Recipe, Leatherworking", quality = 3, category = "RECIPE" },
                     { id = 251407, name = "Plans: Justicar's Gloves", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
                     { id = 251405, name = "Plans: Warder's Gloves", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
+                    { id = 9511, name = "Bloodletter Scalpel", slot = "One-Hand, Sword", quality = 3, category = "WEAPON" },
                 },
             },
             {
@@ -2657,6 +2685,17 @@ NS.Dungeons = {
                     { id = 254106, name = "Pattern: Radiant Gloves", slot = "Recipe, Tailoring", quality = 3, category = "RECIPE" },
                     { id = 251404, name = "Plans: Sentinel's Gloves", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
                     { id = 251405, name = "Plans: Warder's Gloves", slot = "Recipe, Blacksmithing", quality = 3, category = "RECIPE" },
+                    { id = 11086, name = "Jang'thraze the Protector", slot = "Main Hand, Sword", quality = 3, category = "WEAPON" },
+                    { id = 9372, name = "Sul'thraze the Lasher", slot = "Two-Hand, Sword", quality = 4, category = "WEAPON" },
+                },
+            },
+            {
+                name = "Hydromancer Velratha",
+                npcID = 7795,
+                items = {
+                    { id = 274653, name = "Deep Ritual Girdle", slot = "Waist, Mail", quality = 3, category = "MAIL" },
+                    { id = 274651, name = "Zealot Plate", slot = "Chest, Plate", quality = 3, category = "PLATE" },
+                    { id = 274652, name = "Wall of Water", slot = "Off Hand, Shield", quality = 3, category = "WEAPON" },
                 },
             },
         },
@@ -2807,6 +2846,7 @@ NS.Dungeons = {
                 items = {
                     { id = 276734, name = "Wrex's Pinky Ring", slot = "Finger", quality = 3, category = "RING" },
                     { id = 276732, name = "Alcaz Willcrusher", slot = "Two-Hand, Mace", quality = 3, category = "WEAPON" },
+                    { id = 276733, name = "Grips of Control", slot = "Hands, Plate", quality = 3, category = "PLATE" },
                 },
             },
             {
@@ -2826,6 +2866,7 @@ NS.Dungeons = {
                     { id = 276736, name = "Seascale Bracers", slot = "Wrist, Mail", quality = 3, category = "MAIL" },
                     { id = 276737, name = "Cloak of the Tidemistress", slot = "Back", quality = 3, category = "BACK" },
                     { id = 273883, name = "Ca'zass's Head", slot = "Quest Item", quality = 1, category = "OTHER" },
+                    { id = 276735, name = "Tidesong Wand", slot = "Ranged, Wand", quality = 3, category = "WEAPON" },
                 },
             },
             {
@@ -2834,6 +2875,7 @@ NS.Dungeons = {
                 items = {
                     { id = 276738, name = "Katerina's Shanker", slot = "One-Hand, Dagger", quality = 3, category = "WEAPON" },
                     { id = 276740, name = "Sentimental Locket", slot = "Neck", quality = 3, category = "NECK" },
+                    { id = 276739, name = "Cutthroat Chestguard", slot = "Chest, Mail", quality = 3, category = "MAIL" },
                 },
             },
             {
@@ -2893,6 +2935,8 @@ NS.Dungeons = {
                     { id = 20022, name = "Azure Key", slot = "Quest Item", quality = 1, category = "OTHER" },
                     { id = 20025, name = "Blood of Morphaz", slot = "Quest Item", quality = 1, category = "OTHER" },
                     { id = 20085, name = "Arcane Shard", slot = "Quest Item", quality = 1, category = "OTHER" },
+                    { id = 10795, name = "Drakeclaw Band", slot = "Finger", quality = 3, category = "RING" },
+                    { id = 10796, name = "Drakestone", slot = "Held In Off-hand", quality = 3, category = "WEAPON" },
                 },
             },
             {
@@ -2929,6 +2973,8 @@ NS.Dungeons = {
                     { id = 12464, name = "Bloodfire Talons", slot = "Hands, Leather", quality = 3, category = "LEATHER" },
                     { id = 12465, name = "Nightfall Drape", slot = "Back", quality = 3, category = "BACK" },
                     { id = 12466, name = "Dawnspire Cord", slot = "Waist, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 10795, name = "Drakeclaw Band", slot = "Finger", quality = 3, category = "RING" },
+                    { id = 10796, name = "Drakestone", slot = "Held In Off-hand", quality = 3, category = "WEAPON" },
                 },
             },
             {
@@ -2960,6 +3006,19 @@ NS.Dungeons = {
                     { id = 10846, name = "Bloodshot Greaves", slot = "Feet, Mail", quality = 3, category = "MAIL" },
                     { id = 252871, name = "Pattern: Mender's Leather Gauntlets", slot = "Recipe, Leatherworking", quality = 3, category = "RECIPE" },
                     { id = 10663, name = "Essence of Hakkar", slot = "Quest Item", quality = 1, category = "OTHER" },
+                    { id = 12462, name = "Embrace of the Wind Serpent", slot = "Chest, Cloth", quality = 4, category = "CLOTH" },
+                },
+            },
+            {
+                name = "Altar Bosses",
+                npcID = 0,
+                items = {
+                    { id = 10783, name = "Atal'ai Spaulders", slot = "Shoulder, Leather", quality = 3, category = "LEATHER" },
+                    { id = 10784, name = "Atal'ai Breastplate", slot = "Chest, Mail", quality = 3, category = "MAIL" },
+                    { id = 10787, name = "Atal'ai Gloves", slot = "Hands, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 10785, name = "Atal'ai Leggings", slot = "Legs, Leather", quality = 2, category = "LEATHER" },
+                    { id = 10786, name = "Atal'ai Boots", slot = "Feet, Mail", quality = 2, category = "MAIL" },
+                    { id = 10788, name = "Atal'ai Girdle", slot = "Waist, Plate", quality = 2, category = "PLATE" },
                 },
             },
             {
@@ -2969,6 +3028,18 @@ NS.Dungeons = {
                     { id = 10801, name = "Slitherscale Boots", slot = "Feet, Leather", quality = 3, category = "LEATHER" },
                     { id = 15733, name = "Pattern: Green Dragonscale Leggings", slot = "Recipe, Leatherworking", quality = 3, category = "RECIPE" },
                     { id = 16216, name = "Formula: Enchant Cloak - Greater Resistance", slot = "Recipe, Enchanting", quality = 2, category = "RECIPE" },
+                    { id = 10630, name = "Soulcatcher Halo", slot = "Head, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 10629, name = "Mistwalker Boots", slot = "Feet, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 10631, name = "Murkwater Gauntlets", slot = "Hands, Mail", quality = 3, category = "MAIL" },
+                    { id = 10632, name = "Slimescale Bracers", slot = "Wrist, Mail", quality = 3, category = "MAIL" },
+                    { id = 10633, name = "Silvershell Leggings", slot = "Legs, Plate", quality = 3, category = "PLATE" },
+                    { id = 10634, name = "Mindseye Circle", slot = "Finger", quality = 3, category = "RING" },
+                    { id = 10623, name = "Winter's Bite", slot = "Main Hand, Axe", quality = 3, category = "WEAPON" },
+                    { id = 10625, name = "Stealthblade", slot = "Main Hand, Dagger", quality = 3, category = "WEAPON" },
+                    { id = 10626, name = "Ragehammer", slot = "Two-Hand, Mace", quality = 3, category = "WEAPON" },
+                    { id = 10628, name = "Deathblow", slot = "Two-Hand, Sword", quality = 3, category = "WEAPON" },
+                    { id = 10627, name = "Bludgeon of the Grinning Dog", slot = "Two-Hand, Staff", quality = 3, category = "WEAPON" },
+                    { id = 10624, name = "Stinging Bow", slot = "Ranged, Bow", quality = 3, category = "WEAPON" },
                 },
             },
         },
@@ -3112,6 +3183,8 @@ NS.Dungeons = {
                     { id = 11783, name = "Chillsteel Girdle", slot = "Waist, Mail", quality = 3, category = "MAIL" },
                     { id = 11784, name = "Arbiter's Blade", slot = "Main Hand, Sword", quality = 3, category = "WEAPON" },
                     { id = 22241, name = "Dark Warder's Pauldrons", slot = "Shoulder, Leather", quality = 3, category = "LEATHER" },
+                    { id = 11755, name = "Verek's Collar", slot = "Neck", quality = 3, category = "NECK" },
+                    { id = 22242, name = "Verek's Leash", slot = "Waist, Mail", quality = 3, category = "MAIL" },
                 },
             },
             {
@@ -3336,6 +3409,7 @@ NS.Dungeons = {
                     { id = 18323, name = "Satyr's Bow", slot = "Ranged, Bow", quality = 3, category = "WEAPON" },
                     { id = 18308, name = "Clever Hat", slot = "Head, Leather", quality = 3, category = "LEATHER" },
                     { id = 18306, name = "Gloves of Shadowy Mist", slot = "Hands, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 18319, name = "Fervent Helm", slot = "Head, Mail", quality = 3, category = "MAIL" },
                 },
             },
             {
@@ -3396,6 +3470,9 @@ NS.Dungeons = {
                 npcID = 0,
                 items = {
                     { id = 18296, name = "Marksman Bands", slot = "Wrist, Mail", quality = 3, category = "MAIL" },
+                    { id = 18289, name = "Barbed Thorn Necklace", slot = "Neck", quality = 3, category = "NECK" },
+                    { id = 18298, name = "Unbridled Leggings", slot = "Legs, Leather", quality = 3, category = "LEATHER" },
+                    { id = 18295, name = "Phasing Boots", slot = "Feet, Cloth", quality = 3, category = "CLOTH" },
                 },
             },
         },
@@ -3411,6 +3488,8 @@ NS.Dungeons = {
                 npcID = 247198,
                 items = {
                     { id = 280061, name = "Spike Crested Bracers", slot = "Wrist, Plate", quality = 3, category = "PLATE" },
+                    { id = 280059, name = "Tuskblade Halberd", slot = "Two-Hand, Polearm", quality = 3, category = "WEAPON" },
+                    { id = 280060, name = "Lucky Shovelnose Tuft", slot = "Trinket", quality = 3, category = "TRINKET" },
                 },
             },
             {
@@ -3418,6 +3497,7 @@ NS.Dungeons = {
                 npcID = 269111,
                 items = {
                     { id = 280077, name = "Fist of Revelation", slot = "One-Hand, Fist Weapon", quality = 3, category = "WEAPON" },
+                    { id = 280078, name = "Apprentice's Protective Treads", slot = "Feet, Leather", quality = 3, category = "LEATHER" },
                 },
             },
             {
@@ -3425,6 +3505,7 @@ NS.Dungeons = {
                 npcID = 250034,
                 items = {
                     { id = 280086, name = "Octofinger Gauntlets", slot = "Hands, Plate", quality = 3, category = "PLATE" },
+                    { id = 280085, name = "Tunnelweb Pincer", slot = "One-Hand, Dagger", quality = 3, category = "WEAPON" },
                 },
             },
             {
@@ -3448,6 +3529,8 @@ NS.Dungeons = {
                 npcID = 247209,
                 items = {
                     { id = 280068, name = "Bloody Claws of Attack", slot = "One-Hand, Fist Weapon", quality = 3, category = "WEAPON" },
+                    { id = 280070, name = "Veilpiercer Girdle", slot = "Waist, Leather", quality = 3, category = "LEATHER" },
+                    { id = 280069, name = "Shamanic Wristguards", slot = "Wrist, Mail", quality = 3, category = "MAIL" },
                 },
             },
             {
@@ -3455,6 +3538,52 @@ NS.Dungeons = {
                 npcID = 247231,
                 items = {
                     { id = 280071, name = "Flamebreak Talisman", slot = "Trinket", quality = 3, category = "TRINKET" },
+                    { id = 280072, name = "Cowl of Dark Ambition", slot = "Head, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 280073, name = "Burnished Pridescales", slot = "Chest, Plate", quality = 3, category = "PLATE" },
+                },
+            },
+            {
+                name = "Impaan the Imprisoner",
+                npcID = 247206,
+                items = {
+                    { id = 280057, name = "Robes of Dark Summons", slot = "Chest, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 280056, name = "Flameslash Crescent", slot = "Two-Hand, Axe", quality = 3, category = "WEAPON" },
+                    { id = 280058, name = "Impish Chain Hood", slot = "Head, Mail", quality = 3, category = "MAIL" },
+                },
+            },
+            {
+                name = "Moontouched Wanderer",
+                npcID = 269104,
+                items = {
+                    { id = 280080, name = "Claymore of Two Moons", slot = "Two-Hand, Sword", quality = 3, category = "WEAPON" },
+                    { id = 280079, name = "Lunarlight Robe", slot = "Chest, Leather", quality = 3, category = "LEATHER" },
+                },
+            },
+            {
+                name = "Withermaw",
+                npcID = 247195,
+                items = {
+                    { id = 280063, name = "Bloodfur Bulwark", slot = "Off Hand, Shield", quality = 3, category = "WEAPON" },
+                    { id = 280062, name = "Cloak of the Fleshborer", slot = "Back, Cloth", quality = 3, category = "BACK" },
+                    { id = 280064, name = "Withering Grips", slot = "Hands, Leather", quality = 3, category = "LEATHER" },
+                },
+            },
+            {
+                name = "Blackmaw Behemoth",
+                npcID = 247207,
+                items = {
+                    { id = 280065, name = "Behemoth Bones", slot = "Trinket", quality = 3, category = "TRINKET" },
+                    { id = 280066, name = "Trousers of the Ebon Giant", slot = "Legs, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 280067, name = "Blackmaw Chain Belt", slot = "Waist, Mail", quality = 3, category = "MAIL" },
+                },
+            },
+            {
+                name = "Varrox Bleakhoof",
+                npcID = 247234,
+                items = {
+                    { id = 280076, name = "Horns of Varrox", slot = "Head, Leather", quality = 3, category = "LEATHER" },
+                    { id = 280075, name = "Bleak Eye Shoulderplates", slot = "Shoulder, Plate", quality = 3, category = "PLATE" },
+                    { id = 280074, name = "Scalding Flamehoof", slot = "Trinket", quality = 3, category = "TRINKET" },
                 },
             },
             {
@@ -3467,6 +3596,11 @@ NS.Dungeons = {
                     { id = 252893, name = "Pattern: Timbermaw Tunic", slot = "Recipe, Leatherworking", quality = 4, category = "RECIPE" },
                     { id = 287031, name = "Spearfisher's Waders", slot = "Legs, Mail", quality = 3, category = "MAIL" },
                     { id = 287035, name = "Demon Worshipper's Necklace", slot = "Neck", quality = 3, category = "NECK" },
+                    { id = 287032, name = "Den Champion's Binding", slot = "Waist, Plate", quality = 3, category = "PLATE" },
+                    { id = 251453, name = "Plans: Breastplate of Salvation", slot = "Recipe, Blacksmithing", quality = 4, category = "RECIPE" },
+                    { id = 287034, name = "Grove Subjugator's Blade", slot = "One-Hand, Dagger", quality = 3, category = "WEAPON" },
+                    { id = 287028, name = "Tormented Cuffs", slot = "Wrist, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 287036, name = "Satyr's Touch", slot = "Ranged, Wand", quality = 3, category = "WEAPON" },
                 },
             },
         },
@@ -3925,6 +4059,7 @@ NS.Dungeons = {
                 items = {
                     { id = 18338, name = "Wand of Arcane Potency", slot = "Ranged, Wand", quality = 3, category = "WEAPON" },
                     { id = 18344, name = "Stonebark Gauntlets", slot = "Hands, Leather", quality = 3, category = "LEATHER" },
+                    { id = 18340, name = "Eidolon Talisman", slot = "Neck", quality = 3, category = "NECK" },
                 },
             },
         },
@@ -4291,6 +4426,13 @@ NS.Dungeons = {
                     { id = 252940, name = "Pattern: Pristine Scorpid Leggings", slot = "Recipe, Leatherworking", quality = 4, category = "RECIPE" },
                     { id = 20520, name = "Dark Rune", slot = "Consumable", quality = 2, category = "OTHER" },
                     { id = 12753, name = "Skin of Shadow", slot = "Reagent", quality = 2, category = "OTHER" },
+                    { id = 18697, name = "Coldstone Slippers", slot = "Feet, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 18698, name = "Tattered Leather Hood", slot = "Head, Leather", quality = 3, category = "LEATHER" },
+                    { id = 18699, name = "Icy Tomb Spaulders", slot = "Shoulder, Leather", quality = 3, category = "LEATHER" },
+                    { id = 18700, name = "Malefic Bracers", slot = "Wrist, Leather", quality = 3, category = "LEATHER" },
+                    { id = 18701, name = "Innervating Band", slot = "Finger", quality = 3, category = "RING" },
+                    { id = 18702, name = "Belt of the Ordained", slot = "Waist, Plate", quality = 3, category = "PLATE" },
+                    { id = 14536, name = "Bonebrace Hauberk", slot = "Chest, Mail", quality = 3, category = "MAIL" },
                 },
             },
         },
@@ -4307,6 +4449,7 @@ NS.Dungeons = {
                 items = {
                     { id = 280009, name = "Titanosaur Scale Pendant", slot = "Neck", quality = 3, category = "NECK" },
                     { id = 280011, name = "Deeproar Cord", slot = "Waist, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 280010, name = "Gargantuan Wristguards", slot = "Wrist, Plate", quality = 3, category = "PLATE" },
                 },
             },
             {
@@ -4314,6 +4457,8 @@ NS.Dungeons = {
                 npcID = 261813,
                 items = {
                     { id = 280015, name = "Venomvessel Ring", slot = "Finger", quality = 3, category = "RING" },
+                    { id = 280017, name = "Octoclaw Chain Boots", slot = "Feet, Mail", quality = 3, category = "MAIL" },
+                    { id = 280016, name = "Spiderchitin Wrap", slot = "Chest, Leather", quality = 3, category = "LEATHER" },
                 },
             },
             {
@@ -4321,6 +4466,7 @@ NS.Dungeons = {
                 npcID = 262297,
                 items = {
                     { id = 280026, name = "Albinofur Grips", slot = "Hands, Mail", quality = 3, category = "MAIL" },
+                    { id = 280027, name = "Crownroar Chestplate", slot = "Chest, Plate", quality = 3, category = "PLATE" },
                 },
             },
             {
@@ -4328,6 +4474,11 @@ NS.Dungeons = {
                 npcID = 272561,
                 items = {
                     { id = 280026, name = "Albinofur Grips", slot = "Hands, Mail", quality = 3, category = "MAIL" },
+                    { id = 280032, name = "Bolt's Charged Eyeball", slot = "Trinket", quality = 3, category = "TRINKET" },
+                    { id = 280031, name = "Sparklance Wand", slot = "Ranged, Wand", quality = 3, category = "WEAPON" },
+                    { id = 280029, name = "Cinderedge Crescent", slot = "One-Hand, Axe", quality = 3, category = "WEAPON" },
+                    { id = 280027, name = "Crownroar Chestplate", slot = "Chest, Plate", quality = 3, category = "PLATE" },
+                    { id = 280028, name = "Heartflame Gauntlets", slot = "Hands, Plate", quality = 3, category = "PLATE" },
                 },
             },
             {
@@ -4355,6 +4506,41 @@ NS.Dungeons = {
                 npcID = 261993,
                 items = {
                     { id = 280026, name = "Albinofur Grips", slot = "Hands, Mail", quality = 3, category = "MAIL" },
+                    { id = 280027, name = "Crownroar Chestplate", slot = "Chest, Plate", quality = 3, category = "PLATE" },
+                },
+            },
+            {
+                name = "Thunderhoof",
+                npcID = 261812,
+                items = {
+                    { id = 280018, name = "Hammer of Thundering Hooves", slot = "Two-Hand, Mace", quality = 3, category = "WEAPON" },
+                    { id = 280020, name = "Deep Jungle Rifle", slot = "Ranged, Gun", quality = 3, category = "WEAPON" },
+                    { id = 280019, name = "Dinofrill Casque", slot = "Head, Mail", quality = 3, category = "MAIL" },
+                },
+            },
+            {
+                name = "Direhorn Matriarch",
+                npcID = 262127,
+                items = {
+                    { id = 280045, name = "Regal Direhorn Drape", slot = "Back, Cloth", quality = 3, category = "BACK" },
+                    { id = 280022, name = "Scaleguard Scimitar", slot = "One-Hand, Sword", quality = 3, category = "WEAPON" },
+                    { id = 280021, name = "Tooth of the Matriarch", slot = "One-Hand, Dagger", quality = 3, category = "WEAPON" },
+                },
+            },
+            {
+                name = "Cinder",
+                npcID = 261974,
+                items = {
+                    { id = 280029, name = "Cinderedge Crescent", slot = "One-Hand, Axe", quality = 3, category = "WEAPON" },
+                    { id = 280028, name = "Heartflame Gauntlets", slot = "Hands, Plate", quality = 3, category = "PLATE" },
+                },
+            },
+            {
+                name = "Bolt",
+                npcID = 262081,
+                items = {
+                    { id = 280031, name = "Sparklance Wand", slot = "Ranged, Wand", quality = 3, category = "WEAPON" },
+                    { id = 280032, name = "Bolt's Charged Eyeball", slot = "Trinket", quality = 3, category = "TRINKET" },
                 },
             },
             {
@@ -4364,6 +4550,7 @@ NS.Dungeons = {
                     { id = 287044, name = "Predator's Shroud", slot = "Back", quality = 3, category = "BACK" },
                     { id = 287045, name = "Ancient Mattock", slot = "One-Hand, Axe", quality = 3, category = "WEAPON" },
                     { id = 252938, name = "Pattern: Blue Dragonscale Helm", slot = "Recipe, Leatherworking", quality = 4, category = "RECIPE" },
+                    { id = 287037, name = "Shaper's Robe", slot = "Chest, Cloth", quality = 3, category = "CLOTH" },
                 },
             },
         },
@@ -4526,6 +4713,13 @@ NS.Dungeons = {
                     { id = 16052, name = "Schematic: Voice Amplification Modulator", slot = "Recipe, Engineering", quality = 2, category = "RECIPE" },
                     { id = 12827, name = "Plans: Serenity", slot = "Recipe, Blacksmithing", quality = 2, category = "RECIPE" },
                     { id = 12811, name = "Righteous Orb", slot = "Reagent", quality = 2, category = "OTHER" },
+                    { id = 18743, name = "Gracious Cape", slot = "Back", quality = 3, category = "BACK" },
+                    { id = 18745, name = "Sacred Cloth Leggings", slot = "Legs, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 18736, name = "Plaguehound Leggings", slot = "Legs, Leather", quality = 3, category = "LEATHER" },
+                    { id = 18741, name = "Morlune's Bracer", slot = "Wrist, Plate", quality = 3, category = "PLATE" },
+                    { id = 18742, name = "Stratholme Militia Shoulderguard", slot = "Shoulder, Mail", quality = 3, category = "MAIL" },
+                    { id = 18744, name = "Plaguebat Fur Gloves", slot = "Hands, Leather", quality = 3, category = "LEATHER" },
+                    { id = 17061, name = "Juno's Shadow", slot = "Back", quality = 3, category = "BACK" },
                 },
             },
         },
@@ -4645,6 +4839,7 @@ NS.Dungeons = {
                     { id = 16728, name = "Lightforge Legplates", slot = "Legs, Plate", quality = 3, category = "PLATE" },
                     { id = 16732, name = "Legplates of Valor", slot = "Legs, Plate", quality = 3, category = "PLATE" },
                     { id = 13251, name = "Head of Baron Rivendare", slot = "Quest Item", quality = 1, category = "OTHER" },
+                    { id = 13505, name = "Runeblade of Baron Rivendare", slot = "Two-Hand, Sword", quality = 4, category = "WEAPON" },
                 },
             },
             {
@@ -4665,6 +4860,13 @@ NS.Dungeons = {
                     { id = 15768, name = "Pattern: Wicked Leather Belt", slot = "Recipe, Leatherworking", quality = 2, category = "RECIPE" },
                     { id = 12830, name = "Plans: Corruption", slot = "Recipe, Blacksmithing", quality = 1, category = "RECIPE" },
                     { id = 12735, name = "Frayed Abomination Stitching", slot = "Quest Item", quality = 2, category = "OTHER" },
+                    { id = 18743, name = "Gracious Cape", slot = "Back", quality = 3, category = "BACK" },
+                    { id = 18745, name = "Sacred Cloth Leggings", slot = "Legs, Cloth", quality = 3, category = "CLOTH" },
+                    { id = 18736, name = "Plaguehound Leggings", slot = "Legs, Leather", quality = 3, category = "LEATHER" },
+                    { id = 18741, name = "Morlune's Bracer", slot = "Wrist, Plate", quality = 3, category = "PLATE" },
+                    { id = 18742, name = "Stratholme Militia Shoulderguard", slot = "Shoulder, Mail", quality = 3, category = "MAIL" },
+                    { id = 18744, name = "Plaguebat Fur Gloves", slot = "Hands, Leather", quality = 3, category = "LEATHER" },
+                    { id = 17061, name = "Juno's Shadow", slot = "Back", quality = 3, category = "BACK" },
                 },
             },
         },
