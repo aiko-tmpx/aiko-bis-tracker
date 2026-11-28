@@ -21,6 +21,25 @@ local ITEMS_PER_ROW = UI_CONFIG.ITEMS_PER_ROW
 local CARD_GAP = UI_CONFIG.CARD_GAP
 local HEART_TEXTURE = "Interface\\AddOns\\AikoBiSTracker\\Assets\\heart.tga"
 
+-- High-contrast vibrant rarity colors calibrated to authentic Blizzard palette
+local VIBRANT_QUALITY_COLORS = {
+    [0] = { r = 0.62, g = 0.62, b = 0.62 }, -- Poor (#9d9d9d)
+    [1] = { r = 0.95, g = 0.95, b = 0.95 }, -- Common (#ffffff)
+    [2] = { r = 0.10, g = 0.90, b = 0.10 }, -- Uncommon (#1eff00)
+    [3] = { r = 0.00, g = 0.40, b = 0.95 }, -- Rare (Authentic Blizzard #0070dd)
+    [4] = { r = 0.50, g = 0.10, b = 0.95 }, -- Epic (Authentic Blizzard #a335ee)
+    [5] = { r = 1.00, g = 0.48, b = 0.00 }, -- Legendary (#ff8000)
+}
+
+local function GetVibrantQualityColor(quality)
+    local c = VIBRANT_QUALITY_COLORS[quality]
+    if c then return c.r, c.g, c.b end
+    if GetItemQualityColor then
+        return GetItemQualityColor(quality or 3)
+    end
+    return 0.5, 0.5, 0.5
+end
+
 -- Thematic dungeon icons mapping (Dragonflight/Baganator style)
 local DUNGEON_ICONS = {
     ["Blackrock"]   = "Interface\\Icons\\Spell_Fire_Volcano",
@@ -58,16 +77,17 @@ end
 -- Collapsed state store
 NS.collapsedDungeons = {}
 
-function NS.AreAllDungeonsExpanded()
+-- Returns true if at least one dungeon is currently expanded
+function NS.HasExpandedDungeons()
     local dungeons = NS.Dungeons or {}
-    if #dungeons == 0 then return true end
     for _, d in ipairs(dungeons) do
-        if NS.collapsedDungeons and NS.collapsedDungeons[d.name] then
-            return false
+        if not (NS.collapsedDungeons and NS.collapsedDungeons[d.name]) then
+            return true
         end
     end
-    return true
+    return false
 end
+NS.AreAllDungeonsExpanded = NS.HasExpandedDungeons
 
 function NS.ToggleCollapseAll(collapse)
     for _, dungeon in ipairs(NS.Dungeons or {}) do
@@ -81,60 +101,139 @@ function NS.ToggleCollapseAll(collapse)
     end
 end
 
--- Toggle favorite helper
-function NS.ToggleFavorite(itemID)
+-- Tier configurations and KeystoneLoot textures
+-- Note: in KeystoneLoot assets, tier_must is the Gold Star, tier_bis is the Red Heart, tier_nice is the Flame
+local TIER_TEXTURES = {
+    [1] = "Interface\\AddOns\\AikoBiSTracker\\Assets\\tier_must", -- Gold Star (Best in Slot)
+    [2] = "Interface\\AddOns\\AikoBiSTracker\\Assets\\tier_bis",  -- Red Heart (Must have)
+    [3] = "Interface\\AddOns\\AikoBiSTracker\\Assets\\tier_nice", -- Flame (Nice to have)
+}
+
+local TIER_NAMES = {
+    [1] = "Best in Slot",
+    [2] = "Must have",
+    [3] = "Nice to have",
+}
+
+function NS.GetFavoriteTier(itemID)
+    if not (AikoBiSTrackerCharDB and AikoBiSTrackerCharDB.favorites) then return nil end
+    local tier = AikoBiSTrackerCharDB.favorites[itemID]
+    if tier == true then return 1 end
+    return tier
+end
+
+function NS.SetFavoriteTier(itemID, tier)
     if not AikoBiSTrackerCharDB then return end
     AikoBiSTrackerCharDB.favorites = AikoBiSTrackerCharDB.favorites or {}
-    if AikoBiSTrackerCharDB.favorites[itemID] then
-        AikoBiSTrackerCharDB.favorites[itemID] = nil
-    else
-        AikoBiSTrackerCharDB.favorites[itemID] = true
-    end
-
+    AikoBiSTrackerCharDB.favorites[itemID] = tier
     if NS.MatrixView and NS.MatrixView.Refresh then
         NS.MatrixView.Refresh()
     end
 end
 
--- Create a clean item button inside a boss row (crisp 28x28)
+-- Toggle favorite helper (default to BiS)
+function NS.ToggleFavorite(itemID)
+    if not AikoBiSTrackerCharDB then return end
+    local current = NS.GetFavoriteTier(itemID)
+    if current then
+        NS.SetFavoriteTier(itemID, nil)
+    else
+        NS.SetFavoriteTier(itemID, 1)
+    end
+end
+
+-- Context menu for selecting item favorite tier (Right-click, clean Blizzlike radio text)
+local function OpenItemContextMenu(btn)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    MenuUtil.CreateContextMenu(btn, function(owner, rootDescription)
+        rootDescription:CreateTitle("Set Favorite")
+
+        local currentTier = NS.GetFavoriteTier(btn.itemID)
+
+        rootDescription:CreateRadio(
+            "Best in Slot",
+            function() return currentTier == 1 end,
+            function()
+                NS.SetFavoriteTier(btn.itemID, 1)
+            end
+        )
+
+        rootDescription:CreateRadio(
+            "Must have",
+            function() return currentTier == 2 end,
+            function()
+                NS.SetFavoriteTier(btn.itemID, 2)
+            end
+        )
+
+        rootDescription:CreateRadio(
+            "Nice to have",
+            function() return currentTier == 3 end,
+            function()
+                NS.SetFavoriteTier(btn.itemID, 3)
+            end
+        )
+
+        if currentTier then
+            rootDescription:CreateDivider()
+            rootDescription:CreateButton("Remove", function()
+                NS.SetFavoriteTier(btn.itemID, nil)
+            end)
+        end
+    end)
+end
+
+-- Create a clean item button inside a boss row (crisp 36x36)
 local function CreateItemButton(parent, index)
-    local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    local btn = CreateFrame("Button", nil, parent)
     btn:SetSize(ITEM_BUTTON_SIZE, ITEM_BUTTON_SIZE)
     btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
-    -- 1px quality border
-    btn:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
-    })
-    btn:SetBackdropColor(0.04, 0.04, 0.05, 1.0)
-    btn:SetBackdropBorderColor(0.3, 0.3, 0.3, 0.9)
-
-    -- Cropped icon
+    -- Cropped icon (10% zoom, 2px inset)
     local icon = btn:CreateTexture(nil, "ARTWORK")
-    icon:SetPoint("TOPLEFT", 1, -1)
-    icon:SetPoint("BOTTOMRIGHT", -1, 1)
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    icon:SetPoint("TOPLEFT", btn, "TOPLEFT", 2, -2)
+    icon:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -2, 2)
+    icon:SetTexCoord(0.10, 0.90, 0.10, 0.90)
     btn.icon = icon
+
+    -- Native Dragonflight rounded quality border (2px outset, dual pass for rich vibrancy)
+    local iconBorder = btn:CreateTexture(nil, "OVERLAY", nil, 1)
+    iconBorder:SetPoint("TOPLEFT", btn, "TOPLEFT", -2, 2)
+    iconBorder:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 2, -2)
+    local ok = false
+    if iconBorder.SetAtlas then
+        ok = pcall(iconBorder.SetAtlas, iconBorder, "Professions-Slot-Frame")
+    end
+    if not ok or not iconBorder:GetTexture() then
+        iconBorder:SetTexture("Interface\\Common\\WhiteIconFrame")
+    end
+    iconBorder:SetBlendMode("BLEND")
+    btn.IconBorder = iconBorder
+    btn.border = iconBorder
+
+    -- Second pass (ADD mode on same hollow frame) to double color intensity and ignite brightness
+    local iconBorderGlow = btn:CreateTexture(nil, "OVERLAY", nil, 2)
+    iconBorderGlow:SetPoint("TOPLEFT", btn, "TOPLEFT", -2, 2)
+    iconBorderGlow:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 2, -2)
+    if ok and iconBorderGlow.SetAtlas then
+        pcall(iconBorderGlow.SetAtlas, iconBorderGlow, "Professions-Slot-Frame")
+    else
+        iconBorderGlow:SetTexture("Interface\\Common\\WhiteIconFrame")
+    end
+    iconBorderGlow:SetBlendMode("ADD")
+    btn.IconBorderGlow = iconBorderGlow
 
     -- Subtle hover highlight
     local highlight = btn:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetAllPoints()
     highlight:SetColorTexture(1, 1, 1, 0.2)
 
-    -- Favorite heart badge: 12x12 at (2, 2) top right, PetJournal-FavoritesIcon
-    local heart = btn:CreateTexture(nil, "OVERLAY", nil, 7)
-    heart:SetSize(12, 12)
-    heart:SetPoint("TOPRIGHT", btn, "TOPRIGHT", 2, 2)
-    if heart.SetAtlas and pcall(heart.SetAtlas, heart, "PetJournal-FavoritesIcon") and heart:GetTexture() then
-        -- atlas applied
-    else
-        heart:SetTexture(HEART_TEXTURE)
-    end
-    heart:Hide()
-    btn.heart = heart
+    -- Favorite tier badge: 18x18 at (5, 5) top right
+    local tierBadge = btn:CreateTexture(nil, "OVERLAY", nil, 7)
+    tierBadge:SetSize(18, 18)
+    tierBadge:SetPoint("TOPRIGHT", btn, "TOPRIGHT", 5, 5)
+    tierBadge:Hide()
+    btn.tierBadge = tierBadge
 
     -- Tooltip & Click
     btn:SetScript("OnEnter", function(self)
@@ -143,9 +242,12 @@ local function CreateItemButton(parent, index)
         GameTooltip:SetItemByID(self.itemID)
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine("Drops from: |cffffffff" .. (self.bossName or "Boss") .. "|r", 1, 0.82, 0)
-        if AikoBiSTrackerCharDB and AikoBiSTrackerCharDB.favorites and AikoBiSTrackerCharDB.favorites[self.itemID] then
-            GameTooltip:AddLine("|cffff2040In Wishlist|r")
+        local tier = NS.GetFavoriteTier(self.itemID)
+        if tier and TIER_NAMES[tier] and TIER_TEXTURES[tier] then
+            local colorStr = (tier == 1 and "cffffd100") or (tier == 2 and "cffff4060") or "cff00ff00"
+            GameTooltip:AddLine(string.format("|T%s:14:14:0:0|t |%s%s|r", TIER_TEXTURES[tier], colorStr, TIER_NAMES[tier]))
         end
+        GameTooltip:AddLine("|cff808080Right-Click: Set tier|r")
         GameTooltip:Show()
     end)
 
@@ -153,15 +255,20 @@ local function CreateItemButton(parent, index)
         GameTooltip:Hide()
     end)
 
-    btn:SetScript("OnClick", function(self)
+    btn:SetScript("OnClick", function(self, button)
         if not self.itemID then return end
-        if IsModifiedClick("CHATLINK") then
+        if button == "RightButton" then
+            OpenItemContextMenu(self)
+        elseif IsModifiedClick("CHATLINK") then
             local _, link = GetItemInfo(self.itemID)
             if link and ChatEdit_InsertLink then
                 ChatEdit_InsertLink(link)
             end
-        else
-            NS.ToggleFavorite(self.itemID)
+        elseif IsModifiedClick("DRESSUP") then
+            local _, link = GetItemInfo(self.itemID)
+            if link and DressUpItemLink then
+                DressUpItemLink(link)
+            end
         end
     end)
 
@@ -181,33 +288,48 @@ local function GetBossRow(dungeonRow, index)
     if not dungeonRow.bossRows[index] then
         local f = CreateFrame("Frame", nil, dungeonRow)
         f:SetHeight(44)
+        f:EnableMouse(true)
 
         -- Full-width zebra background
         local zebra = f:CreateTexture(nil, "BACKGROUND")
         zebra:SetAllPoints()
         f.zebra = zebra
 
-        -- Soft hover highlight (OnEnter: r=1, g=0.82, b=0, a=0.06)
+        -- Soft hover highlight
         local hover = f:CreateTexture(nil, "HIGHLIGHT")
         hover:SetAllPoints()
-        hover:SetColorTexture(1, 0.82, 0, 0.06)
+        hover:SetColorTexture(1, 1, 1, 0.04)
+        f.hover = hover
 
-        -- 1px divider line at the bottom (r=1, g=1, b=1, a=0.06)
+        -- 1px divider line at the bottom (black with alpha = 0.35)
         local divider = f:CreateTexture(nil, "BORDER")
         divider:SetHeight(1)
         divider:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
         divider:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
-        divider:SetColorTexture(1, 1, 1, 0.06)
+        divider:SetColorTexture(0, 0, 0, 0.35)
         f.divider = divider
 
-        -- Boss Name font: GameFontHighlight, warm cream/light gray, left offset 16px, vertically centered
+        -- Boss Icon: 14x14 px, 22px left indentation
+        local icon = f:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(14, 14)
+        icon:SetPoint("LEFT", f, "LEFT", 22, 0)
+        f.icon = icon
+
+        -- Boss Name font: GameFontHighlight, warm light gray (0.88, 0.86, 0.82), 6px from icon
         local name = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        name:SetPoint("LEFT", f, "LEFT", 16, 0)
-        name:SetTextColor(0.90, 0.88, 0.84)
-        name:SetWidth(180)
+        name:SetPoint("LEFT", icon, "RIGHT", 6, 0)
+        name:SetTextColor(0.88, 0.86, 0.82)
+        name:SetWidth(170)
         name:SetJustifyH("LEFT")
         name:SetWordWrap(false)
         f.name = name
+
+        f:SetScript("OnEnter", function(self)
+            self.name:SetTextColor(1.0, 1.0, 1.0)
+        end)
+        f:SetScript("OnLeave", function(self)
+            self.name:SetTextColor(0.88, 0.86, 0.82)
+        end)
 
         f.itemButtons = {}
         dungeonRow.bossRows[index] = f
@@ -265,21 +387,33 @@ local function CreateDungeonRow(parent)
     botLine:SetColorTexture(0.22, 0.18, 0.10, 0.85)
     banner.botLine = botLine
 
-    -- Thematic Dungeon Icon Frame (38x38 with 1px border at LEFT 12px)
-    local iconFrame = CreateFrame("Frame", nil, banner, "BackdropTemplate")
+    -- Thematic Dungeon Icon Frame (38x38 with native rounded border at LEFT 12px)
+    local iconFrame = CreateFrame("Frame", nil, banner)
     iconFrame:SetSize(38, 38)
     iconFrame:SetPoint("LEFT", banner, "LEFT", 12, 0)
-    iconFrame:SetBackdrop({
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = 1,
-    })
-    iconFrame:SetBackdropBorderColor(0.35, 0.28, 0.18, 0.95)
     banner.iconFrame = iconFrame
 
     local dungeonIcon = iconFrame:CreateTexture(nil, "ARTWORK")
-    dungeonIcon:SetAllPoints()
-    dungeonIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    dungeonIcon:SetPoint("TOPLEFT", iconFrame, "TOPLEFT", 2, -2)
+    dungeonIcon:SetPoint("BOTTOMRIGHT", iconFrame, "BOTTOMRIGHT", -2, 2)
+    dungeonIcon:SetTexCoord(0.10, 0.90, 0.10, 0.90)
     banner.dungeonIcon = dungeonIcon
+
+    local iconBorder = iconFrame:CreateTexture(nil, "OVERLAY", nil, 1)
+    iconBorder:SetPoint("TOPLEFT", iconFrame, "TOPLEFT", -2, 2)
+    iconBorder:SetPoint("BOTTOMRIGHT", iconFrame, "BOTTOMRIGHT", 2, -2)
+    local ok = false
+    if iconBorder.SetAtlas then
+        ok = pcall(iconBorder.SetAtlas, iconBorder, "Professions-Slot-Frame")
+        if not ok or not iconBorder:GetTexture() then
+            ok = pcall(iconBorder.SetAtlas, iconBorder, "bags-item-slot64")
+        end
+    end
+    if not ok or not iconBorder:GetTexture() then
+        iconBorder:SetTexture("Interface\\Common\\WhiteIconFrame")
+    end
+    iconBorder:SetVertexColor(0.55, 0.45, 0.30)
+    banner.iconBorder = iconBorder
 
     -- Dungeon Name (Large, crisp)
     local titleText = banner:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -287,30 +421,31 @@ local function CreateDungeonRow(parent)
     titleText:SetJustifyH("LEFT")
     banner.titleText = titleText
 
-    -- Heart Wishlist Pill Badge on Banner [ ♥ 2 ] (Bronze pill matching image_2.png)
-    local heartBadge = CreateFrame("Frame", nil, banner, "BackdropTemplate")
-    heartBadge:SetHeight(20)
-    heartBadge:SetPoint("LEFT", titleText, "RIGHT", 12, 0)
-    heartBadge:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
-    })
-    heartBadge:SetBackdropColor(0.16, 0.10, 0.08, 0.95)
-    heartBadge:SetBackdropBorderColor(0.38, 0.26, 0.16, 0.95)
-    heartBadge:Hide()
-    banner.heartBadge = heartBadge
+    -- Tier badges container on banner (★ N  ❤ N  👍 N)
+    local function CreateBannerBadge(parent, tier)
+        local badge = CreateFrame("Frame", nil, parent)
+        badge:SetSize(32, 20)
 
-    local heartIcon = heartBadge:CreateTexture(nil, "ARTWORK")
-    heartIcon:SetSize(12, 12)
-    heartIcon:SetPoint("LEFT", heartBadge, "LEFT", 4, 0)
-    heartIcon:SetTexture(HEART_TEXTURE)
+        local icon = badge:CreateTexture(nil, "OVERLAY")
+        icon:SetSize(16, 16)
+        icon:SetPoint("LEFT", badge, "LEFT", 0, 0)
+        icon:SetTexture(TIER_TEXTURES[tier])
+        badge.icon = icon
 
-    local heartCount = heartBadge:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    heartCount:SetPoint("LEFT", heartIcon, "RIGHT", 4, 0)
-    heartCount:SetTextColor(0.85, 0.80, 0.75)
-    banner.heartCount = heartCount
+        local count = badge:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        count:SetPoint("LEFT", icon, "RIGHT", 3, 0)
+        count:SetTextColor(1.0, 0.82, 0.0)
+        badge.count = count
+
+        badge:Hide()
+        return badge
+    end
+
+    banner.badges = {
+        [1] = CreateBannerBadge(banner, 1),
+        [2] = CreateBannerBadge(banner, 2),
+        [3] = CreateBannerBadge(banner, 3),
+    }
 
     -- Right Metadata (Level only in Blizzard gold)
     local infoText = banner:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -465,14 +600,37 @@ function MatrixView.Refresh()
         row.banner.dungeonIcon:SetTexture(GetDungeonIcon(d.name))
         row.banner.infoText:SetText(string.format("|cffffd100%s|r", d.level or "??"))
 
-        -- Heart wishlist pill badge on banner [ ♥ N ]
-        if wishlistCount > 0 then
-            row.banner.heartCount:SetText(tostring(wishlistCount))
-            local countW = row.banner.heartCount:GetStringWidth() or 10
-            row.banner.heartBadge:SetWidth(4 + 11 + 3 + countW + 5)
-            row.banner.heartBadge:Show()
-        else
-            row.banner.heartBadge:Hide()
+        -- Wishlist favorite badges on banner (★ N  ❤ N  👍 N)
+        local tierCounts = { [1] = 0, [2] = 0, [3] = 0 }
+        for _, boss in ipairs(bosses) do
+            for _, item in ipairs(boss.items) do
+                local tier = NS.GetFavoriteTier(item.id)
+                if tier and tierCounts[tier] then
+                    tierCounts[tier] = tierCounts[tier] + 1
+                end
+            end
+        end
+
+        local lastAnchor = row.banner.titleText
+        local isFirst = true
+        for tier = 1, 3 do
+            local badge = row.banner.badges[tier]
+            local c = tierCounts[tier]
+            if c > 0 then
+                badge.count:SetText(tostring(c))
+                badge:ClearAllPoints()
+                if isFirst then
+                    badge:SetPoint("LEFT", lastAnchor, "RIGHT", 10, 0)
+                    isFirst = false
+                else
+                    badge:SetPoint("LEFT", lastAnchor, "RIGHT", 8, 0)
+                end
+                badge:SetWidth(16 + 3 + badge.count:GetStringWidth())
+                badge:Show()
+                lastAnchor = badge
+            else
+                badge:Hide()
+            end
         end
 
         -- Banner click logic (Click to toggle, Shift+Click to toggle all)
@@ -507,6 +665,27 @@ function MatrixView.Refresh()
             for bIdx, bossData in ipairs(bosses) do
                 local bossRow = GetBossRow(row, bIdx)
                 bossRow.name:SetText(bossData.name)
+                bossRow.name:SetTextColor(0.88, 0.86, 0.82)
+
+                -- Icon: DungeonSkull (desaturated bronze) or Bag for Trash
+                local isTrash = string.find(bossData.name or "", "Trash") ~= nil
+                if isTrash then
+                    bossRow.icon:SetTexture("Interface\\Icons\\INV_Misc_Bag_08")
+                    bossRow.icon:SetTexCoord(0.10, 0.90, 0.10, 0.90)
+                    bossRow.icon:SetDesaturated(false)
+                    bossRow.icon:SetVertexColor(1, 1, 1)
+                else
+                    bossRow.icon:SetTexCoord(0, 1, 0, 1)
+                    local hasAtlas = false
+                    if bossRow.icon.SetAtlas then
+                        hasAtlas = pcall(bossRow.icon.SetAtlas, bossRow.icon, "DungeonSkull")
+                    end
+                    if not hasAtlas or not bossRow.icon:GetTexture() then
+                        bossRow.icon:SetTexture("Interface\\TargetingFrame\\UI-TargetingFrame-Skull")
+                    end
+                    bossRow.icon:SetDesaturated(true)
+                    bossRow.icon:SetVertexColor(0.78, 0.73, 0.63)
+                end
 
                 -- Full-width zebra background (r=0.11, g=0.10, b=0.09 even / r=0.15, g=0.14, b=0.13 odd)
                 if (bIdx % 2 == 0) then
@@ -527,12 +706,15 @@ function MatrixView.Refresh()
                 bossRow:SetPoint("RIGHT", row, "RIGHT", 0, 0)
                 bossRow:SetHeight(bossRowHeight)
 
-                -- Keep boss name at top if items wrap to 2+ lines, else vertically centered
+                -- Keep boss icon & name aligned (at top if items wrap to 2+ lines, else centered)
+                bossRow.icon:ClearAllPoints()
                 bossRow.name:ClearAllPoints()
                 if numLines > 1 then
-                    bossRow.name:SetPoint("TOPLEFT", bossRow, "TOPLEFT", 16, -12)
+                    bossRow.icon:SetPoint("TOPLEFT", bossRow, "TOPLEFT", 22, -14)
+                    bossRow.name:SetPoint("LEFT", bossRow.icon, "RIGHT", 6, 0)
                 else
-                    bossRow.name:SetPoint("LEFT", bossRow, "LEFT", 16, 0)
+                    bossRow.icon:SetPoint("LEFT", bossRow, "LEFT", 22, 0)
+                    bossRow.name:SetPoint("LEFT", bossRow.icon, "RIGHT", 6, 0)
                 end
                 bossRow:Show()
 
@@ -554,23 +736,20 @@ function MatrixView.Refresh()
                     local iconTex = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(item.id) or GetItemIcon(item.id)
                     btn.icon:SetTexture(iconTex or "Interface\\Icons\\INV_Misc_QuestionMark")
 
-                    local r, g, b = 0.5, 0.5, 0.5
-                    if GetItemQualityColor then
-                        r, g, b = GetItemQualityColor(item.quality or 3)
-                    elseif ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[item.quality or 3] then
-                        local q = ITEM_QUALITY_COLORS[item.quality or 3]
-                        r, g, b = q.r, q.g, q.b
-                    elseif C_Item and C_Item.GetItemQualityColor then
-                        local cr, cg, cb = C_Item.GetItemQualityColor(item.quality or 3)
-                        if cr then r, g, b = cr, cg, cb end
+                    local r, g, b = GetVibrantQualityColor(item.quality or 3)
+                    if btn.IconBorder then
+                        btn.IconBorder:SetVertexColor(r, g, b)
                     end
-                    btn:SetBackdropBorderColor(r, g, b, 0.95)
+                    if btn.IconBorderGlow then
+                        btn.IconBorderGlow:SetVertexColor(r, g, b)
+                    end
 
-                    local isFav = AikoBiSTrackerCharDB and AikoBiSTrackerCharDB.favorites and AikoBiSTrackerCharDB.favorites[item.id]
-                    if isFav then
-                        btn.heart:Show()
+                    local tier = NS.GetFavoriteTier(item.id)
+                    if tier and TIER_TEXTURES[tier] then
+                        btn.tierBadge:SetTexture(TIER_TEXTURES[tier])
+                        btn.tierBadge:Show()
                     else
-                        btn.heart:Hide()
+                        btn.tierBadge:Hide()
                     end
 
                     btn:Show()
@@ -589,7 +768,7 @@ function MatrixView.Refresh()
                 row.bossRows[bIdx]:Hide()
             end
 
-            local totalCardHeight = bossOffsetY + 4
+            local totalCardHeight = bossOffsetY
             row:SetHeight(totalCardHeight)
             currentY = currentY + totalCardHeight + CARD_GAP
         end

@@ -52,31 +52,50 @@ function NS.CreateMainFrame()
         frame.TitleContainer.TitleText:SetText("|cffA330C9Aiko|r |cffffd100BiS Tracker|r  |cff808080v" .. (NS.VERSION or "0.1.0") .. "|r")
     end
 
-    -- Dragging support
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
-    frame:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local point, _, relPoint, x, y = self:GetPoint()
-        if AikoBiSTrackerCharDB then
-            AikoBiSTrackerCharDB.windowPos = { point = point, relPoint = relPoint, x = x, y = y }
+    -- Smooth, jump-free dragging support via OnMouseDown / OnMouseUp
+    local function StartMoving(self, button)
+        if button == "LeftButton" and not frame.isMoving then
+            frame:StartMoving()
+            frame.isMoving = true
         end
-    end)
+    end
 
-    if frame.TitleContainer then
-        frame.TitleContainer:EnableMouse(true)
-        frame.TitleContainer:RegisterForDrag("LeftButton")
-        frame.TitleContainer:SetScript("OnDragStart", function() frame:StartMoving() end)
-        frame.TitleContainer:SetScript("OnDragStop", function()
+    local function StopMoving(self, button)
+        if button == "LeftButton" and frame.isMoving then
             frame:StopMovingOrSizing()
+            frame.isMoving = false
             local point, _, relPoint, x, y = frame:GetPoint()
             if AikoBiSTrackerCharDB then
                 AikoBiSTrackerCharDB.windowPos = { point = point, relPoint = relPoint, x = x, y = y }
             end
-        end)
+        end
     end
 
+    frame:SetScript("OnMouseDown", StartMoving)
+    frame:SetScript("OnMouseUp", StopMoving)
+    frame:HookScript("OnHide", function()
+        if frame.isMoving then
+            frame:StopMovingOrSizing()
+            frame.isMoving = false
+        end
+    end)
+
+    -- TitleContainer transparent to mouse (clicks pass directly to frame for drag)
+    if frame.TitleContainer then
+        frame.TitleContainer:EnableMouse(false)
+    end
+
+    -- Close Button guaranteed on top of NineSlice
+    if not frame.CloseButton then
+        frame.CloseButton = CreateFrame("Button", nil, frame, "UIPanelCloseButtonDefaultAnchors")
+    end
     if frame.CloseButton then
+        frame.CloseButton:SetParent(frame)
+        frame.CloseButton:ClearAllPoints()
+        frame.CloseButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, 2)
+        frame.CloseButton:SetFrameLevel(1000)
+        frame.CloseButton:EnableMouse(true)
+        frame.CloseButton:Show()
         frame.CloseButton:SetScript("OnClick", function() frame:Hide() end)
     end
 
@@ -165,21 +184,6 @@ function NS.CreateMainFrame()
         end
         if dd.Button and dd.Button.SetPushedTextOffset then
             dd.Button:SetPushedTextOffset(0, 0)
-        end
-        if dd.HookScript then
-            dd:HookScript("OnMouseDown", function(self)
-                if self.SetPushedTextOffset then self:SetPushedTextOffset(0, 0) end
-                if self.Arrow then
-                    self.Arrow:ClearAllPoints()
-                    self.Arrow:SetPoint("RIGHT", self, "RIGHT", -6, 0)
-                end
-            end)
-            dd:HookScript("OnMouseUp", function(self)
-                if self.Arrow then
-                    self.Arrow:ClearAllPoints()
-                    self.Arrow:SetPoint("RIGHT", self, "RIGHT", -6, 0)
-                end
-            end)
         end
     end
 
@@ -339,14 +343,14 @@ function NS.CreateMainFrame()
     toggleAllBtn:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -8, 6)
 
     local function UpdateToggleAllText()
-        local isAllExpanded = NS.AreAllDungeonsExpanded and NS.AreAllDungeonsExpanded()
-        toggleAllBtn:SetText(isAllExpanded and "Collapse All" or "Expand All")
+        local hasExpanded = NS.HasExpandedDungeons and NS.HasExpandedDungeons()
+        toggleAllBtn:SetText(hasExpanded and "Collapse All" or "Expand All")
     end
     NS.UpdateToggleAllButton = UpdateToggleAllText
 
     toggleAllBtn:SetScript("OnClick", function()
-        local isAllExpanded = NS.AreAllDungeonsExpanded and NS.AreAllDungeonsExpanded()
-        NS.ToggleCollapseAll(isAllExpanded)
+        local hasExpanded = NS.HasExpandedDungeons and NS.HasExpandedDungeons()
+        NS.ToggleCollapseAll(hasExpanded)
     end)
     UpdateToggleAllText()
 
