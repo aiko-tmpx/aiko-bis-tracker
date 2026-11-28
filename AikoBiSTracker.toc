@@ -4,6 +4,7 @@
 ## Author: Aiko
 ## Version: 1.0.0
 ## X-Website: https://github.com/aiko-tmpx/aiko-bis-tracker
+## X-Curse-Project-ID: 1834113
 ## SavedVariables: AikoBiSTrackerDB
 ## SavedVariablesPerCharacter: AikoBiSTrackerCharDB
 ## OptionalDeps: ForeverDungeonJournal

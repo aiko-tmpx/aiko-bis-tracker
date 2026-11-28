@@ -1,5 +1,6 @@
 package-as: AikoBiSTracker
 enable-nolib-creation: no
+curse-project-id: 1834113
 
 ignore:
   - .github
