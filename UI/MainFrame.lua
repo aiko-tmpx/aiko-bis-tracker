@@ -361,7 +361,7 @@ function NS.CreateMainFrame()
     -- Addon version above Dungeons tab in muted gray
     local versionText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     versionText:SetPoint("BOTTOMLEFT", tab1, "TOPLEFT", 6, 9)
-    versionText:SetText("v" .. (NS.VERSION or "1.0.0"))
+    versionText:SetText("v" .. (NS.VERSION or "1.0.1"))
     frame.versionText = versionText
 
     PanelTemplates_SetNumTabs(frame, 3)

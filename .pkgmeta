@@ -1,6 +1,8 @@
 package-as: AikoBiSTracker
 enable-nolib-creation: no
 curse-project-id: 1834113
+curse-game-version:
+  - 1.60.1
 
 ignore:
   - .github

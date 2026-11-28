@@ -1,8 +1,8 @@
-## Interface: 16001, 11506, 11505
+## Interface: 16001
 ## Title: |cffA330C9Aiko|r BiS Tracker
 ## Notes: Compact dungeon loot browser and wishlist tracker for WoW Classic / Forever.
 ## Author: Aiko
-## Version: 1.0.0
+## Version: 1.0.1
 ## X-Website: https://github.com/aiko-tmpx/aiko-bis-tracker
 ## X-Curse-Project-ID: 1834113
 ## SavedVariables: AikoBiSTrackerDB
