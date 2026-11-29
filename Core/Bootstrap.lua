@@ -1,7 +1,7 @@
 local ADDON_NAME, NS = ...
 
 NS.ADDON_NAME = ADDON_NAME
-NS.VERSION = C_AddOns and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or "1.0.2"
+NS.VERSION = C_AddOns and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or "1.0.3"
 
 _G.AikoBiSTracker_NS = NS
 
@@ -120,7 +120,7 @@ function NS.RunDataTest()
     print(string.format("  • Dungeons: |cffffffff%d|r (Levels %d-%d)", dungeonCount, dungeons[1] and dungeons[1].minLevel or 0, dungeons[dungeonCount] and dungeons[dungeonCount].maxLevel or 60))
     print(string.format("  • Bosses: |cffffffff%d|r | Total Drops: |cffffffff%d|r (|cffffffff%d|r unique items)", bossCount, dropCount, uniqueItems))
     print("  • Categories breakdown:")
-    local sortedCategories = { "TRINKET", "RING", "NECK", "BACK", "WEAPON", "CLOTH", "LEATHER", "MAIL", "PLATE", "RECIPE", "OTHER" }
+    local sortedCategories = { "TRINKET", "RING", "NECK", "BACK", "WEAPON", "CLOTH", "LEATHER", "MAIL", "PLATE", "OTHER" }
     for _, catKey in ipairs(sortedCategories) do
         local catName = NS.CATEGORIES[catKey] or catKey
         local count = categoryCounts[catKey] or 0

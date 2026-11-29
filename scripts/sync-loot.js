@@ -5,6 +5,34 @@ const luaparse = require('luaparse');
 const AIKO_DUNGEONS_FILE = path.resolve(__dirname, '../Data/Dungeons.lua');
 const FDJ_DUNGEONS_FILE = path.resolve(__dirname, '../../ForeverDungeonJournal/Data/Dungeons.lua');
 
+function isEquippable(slot, quality) {
+    if (!slot) return false;
+    const s = slot.toLowerCase();
+
+    // Explicit non-equippables
+    if (s.includes('consumable') || s.includes('drink') || s.includes('food') || s.includes('potion')) return false;
+    if (s.includes('quest item') || s.includes('key')) return false;
+    if (s.includes('reagent')) return false;
+    if (s.includes('recipe') || s.includes('pattern') || s.includes('plans') || s.includes('schematic') || s.includes('formula') || s === 'blueprint' || s === 'engineering' || s.includes('leatherworking recipe')) return false;
+    if (s.includes('bag') || s.includes('quiver') || s.includes('ammo pouch')) return false;
+    if (s.includes('projectile') || s.includes('arrow') || s.includes('bullet')) return false;
+    if (s === 'mount' || s === 'miscellaneous') return false;
+
+    // Minimum quality green+ (2+)
+    if (quality !== undefined && quality < 2) return false;
+
+    const validSlots = [
+        'head', 'neck', 'shoulder', 'back', 'chest', 'wrist', 'hands', 'waist', 'legs', 'feet',
+        'finger', 'trinket', 'one-hand', 'two-hand', 'main hand', 'off hand', 'held in off-hand',
+        'shield', 'ranged', 'bow', 'crossbow', 'gun', 'wand', 'thrown', 'relic', 'libram', 'idol', 'totem'
+    ];
+    for (const vs of validSlots) {
+        if (s.includes(vs)) return true;
+    }
+
+    return false;
+}
+
 function determineCategory(slot, name) {
     if (!slot) return 'OTHER';
     if (slot === 'Trinket') return 'TRINKET';
@@ -17,17 +45,12 @@ function determineCategory(slot, name) {
     if (slot.endsWith('Mail')) return 'MAIL';
     if (slot.endsWith('Plate')) return 'PLATE';
 
-    if (slot.startsWith('Recipe') || slot.startsWith('Pattern') || slot.startsWith('Plans') ||
-        slot.startsWith('Schematic') || slot.startsWith('Formula') || slot === 'Blueprint' || slot === 'Leatherworking Recipe') {
-        return 'RECIPE';
-    }
-
     if (slot.includes('Sword') || slot.includes('Axe') || slot.includes('Mace') ||
         slot.includes('Dagger') || slot.includes('Staff') || slot.includes('Polearm') ||
         slot.includes('Bow') || slot.includes('Crossbow') || slot.includes('Gun') ||
         slot.includes('Wand') || slot.includes('Thrown') || slot.includes('Fist Weapon') ||
         slot.includes('Shield') || slot.includes('Off-hand') || slot.includes('Off-Hand') ||
-        slot.includes('Relic')) {
+        slot.includes('Relic') || slot.includes('Idol') || slot.includes('Totem') || slot.includes('Libram')) {
         return 'WEAPON';
     }
 
@@ -109,8 +132,8 @@ function parseFDJ(fdjContent) {
                     const slot = itemMatch[3];
                     const quality = parseInt(itemMatch[4], 10);
 
-                    // Skip pure quest items and mounts (gear and recipes only)
-                    if (slot !== 'Quest Item' && slot !== 'Mount' && quality >= 2) {
+                    // Only equippable character gear
+                    if (isEquippable(slot, quality)) {
                         if (curBoss) {
                             curBoss.items.push({
                                 id,
@@ -196,17 +219,26 @@ function parseAiko(aikoContent) {
             const catM = trimmed.match(/category\s*=\s*"([^"]+)"/);
 
             if (idM && nameM && currentBoss) {
-                currentBoss.items.push({
-                    id: parseInt(idM[1], 10),
-                    name: nameM[1],
-                    slot: slotM ? slotM[1] : '',
-                    quality: qualM ? parseInt(qualM[1], 10) : 3,
-                    category: catM ? catM[1] : determineCategory(slotM ? slotM[1] : '', nameM[1])
-                });
+                const slot = slotM ? slotM[1] : '';
+                const quality = qualM ? parseInt(qualM[1], 10) : 3;
+                if (isEquippable(slot, quality)) {
+                    currentBoss.items.push({
+                        id: parseInt(idM[1], 10),
+                        name: nameM[1],
+                        slot: slot,
+                        quality: quality,
+                        category: catM ? catM[1] : determineCategory(slot, nameM[1])
+                    });
+                }
             }
         } else if (inItems && trimmed.startsWith('},')) {
             inItems = false;
         }
+    }
+
+    // Filter out bosses with 0 items
+    for (const d of dungeons) {
+        d.bosses = d.bosses.filter(b => b.items.length > 0);
     }
 
     return dungeons;
@@ -227,7 +259,6 @@ NS.CATEGORIES = {
     LEATHER = "Leather",
     MAIL = "Mail",
     PLATE = "Plate",
-    RECIPE = "Recipes",
     OTHER = "Other",
 }
 
@@ -362,6 +393,11 @@ function sync() {
                 }
             }
         }
+    }
+
+    // Final cleanup: remove any bosses that have 0 equippable items
+    for (const d of aikoDungeons) {
+        d.bosses = d.bosses.filter(b => b.items.length > 0);
     }
 
     console.log(`\nSync Summary: Added ${totalBossesAdded} bosses and ${totalItemsAdded} items.`);

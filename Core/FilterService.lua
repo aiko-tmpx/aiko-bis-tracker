@@ -82,7 +82,7 @@ function FilterService.CanClassEquipItem(classKey, item)
         return false
     end
 
-    if cat == "TRINKET" or cat == "RING" or cat == "NECK" or cat == "BACK" then
+    if cat == "TRINKET" or cat == "RING" or cat == "NECK" or cat == "BACK" or (item.slot and item.slot:find("Head")) then
         return true
     end
 
