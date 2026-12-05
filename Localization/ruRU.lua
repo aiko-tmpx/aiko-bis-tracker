@@ -75,6 +75,9 @@ L["Remove from Wishlist"]           = "Убрать из желаемого"
 
 -- Tooltip Lines
 L["Already collected"]              = "Уже получено"
+L["%d remaining"]                   = "Осталось: %d"
+L["%d remaining (%d/%d collected)"] = "Осталось: %d (получено %d/%d)"
+L["All collected (%d/%d)"]          = "Всё получено (%d/%d)"
 L["Right-Click: Set tier"]          = "ПКМ: Выбрать тир"
 L["Left-Click: Toggle window"]      = "ЛКМ: Открыть окно"
 L["Drag: Move button"]              = "Перетаскивание: Переместить"

@@ -362,6 +362,7 @@ local function CreateDungeonRow(parent)
     local function CreateBannerBadge(parent, tier)
         local badge = CreateFrame("Frame", nil, parent)
         badge:SetSize(32, 20)
+        badge:EnableMouse(true)
 
         local icon = badge:CreateTexture(nil, "OVERLAY")
         icon:SetSize(16, 16)
@@ -370,9 +371,56 @@ local function CreateDungeonRow(parent)
         badge.icon = icon
 
         local count = badge:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        count:SetPoint("LEFT", icon, "RIGHT", 3, 0)
+        count:SetPoint("LEFT", icon, "RIGHT", 4, 0)
         count:SetTextColor(1.0, 0.82, 0.0)
         badge.count = count
+
+        local check = badge:CreateTexture(nil, "OVERLAY")
+        check:SetSize(14, 14)
+        check:SetPoint("LEFT", icon, "RIGHT", 4, 0)
+        check:SetAtlas("common-icon-checkmark")
+        check:Hide()
+        badge.check = check
+
+        badge:SetScript("OnEnter", function(self)
+            local onEnter = parent:GetScript("OnEnter")
+            if onEnter then onEnter(parent) end
+
+            local total = self.tierTotal or 0
+            local remaining = self.tierRemaining or 0
+            if total == 0 then return end
+
+            local L = NS.L or {}
+            local tierName = (NS.TIER_NAMES and NS.TIER_NAMES[tier]) or ""
+            local tierLabel = L[tierName] or tierName
+            local colorStr = (tier == 1 and "cffffd100") or (tier == 2 and "cffff4060") or "cff00ff00"
+            local collected = total - remaining
+
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:ClearLines()
+            GameTooltip:AddLine(string.format("|T%s:14:14:0:0|t |%s%s|r", TIER_TEXTURES[tier], colorStr, tierLabel))
+            if remaining == 0 then
+                GameTooltip:AddLine(string.format(L["All collected (%d/%d)"] or "All collected (%d/%d)", collected, total), 0, 1, 0)
+            elseif collected > 0 then
+                GameTooltip:AddLine(string.format(L["%d remaining (%d/%d collected)"] or "%d remaining (%d/%d collected)", remaining, collected, total), 1, 1, 1)
+            else
+                GameTooltip:AddLine(string.format(L["%d remaining"] or "%d remaining", remaining), 1, 1, 1)
+            end
+            GameTooltip:Show()
+        end)
+
+        badge:SetScript("OnLeave", function()
+            local onLeave = parent:GetScript("OnLeave")
+            if onLeave then onLeave(parent) end
+            GameTooltip:Hide()
+        end)
+
+        badge:SetScript("OnMouseUp", function(_, button)
+            if button == "LeftButton" then
+                local onClick = parent:GetScript("OnClick")
+                if onClick then onClick(parent, button) end
+            end
+        end)
 
         badge:Hide()
         return badge
@@ -539,13 +587,21 @@ function MatrixView.Refresh()
         row.banner.dungeonIcon:SetTexture(GetDungeonIcon(d.name))
         row.banner.infoText:SetText(string.format("|cffffd100%s|r", d.level or "??"))
 
-        -- Wishlist favorite badges on banner (★ N  ❤ N  👍 N)
-        local tierCounts = { [1] = 0, [2] = 0, [3] = 0 }
+        -- Wishlist favorite badges on banner (★ N  ❤ N  👍 N, deduplicated, remaining focus)
+        local tierTotals = { [1] = 0, [2] = 0, [3] = 0 }
+        local tierRemaining = { [1] = 0, [2] = 0, [3] = 0 }
+        local seenItems = {}
         for _, boss in ipairs(bosses) do
             for _, item in ipairs(boss.items) do
-                local tier = NS.GetFavoriteTier(item.id)
-                if tier and tierCounts[tier] then
-                    tierCounts[tier] = tierCounts[tier] + 1
+                if not seenItems[item.id] then
+                    seenItems[item.id] = true
+                    local tier = NS.GetFavoriteTier(item.id)
+                    if tier and tierTotals[tier] then
+                        tierTotals[tier] = tierTotals[tier] + 1
+                        if not (NS.IsItemOwned and NS.IsItemOwned(item.id)) then
+                            tierRemaining[tier] = tierRemaining[tier] + 1
+                        end
+                    end
                 end
             end
         end
@@ -554,17 +610,30 @@ function MatrixView.Refresh()
         local isFirst = true
         for tier = 1, 3 do
             local badge = row.banner.badges[tier]
-            local c = tierCounts[tier]
-            if c > 0 then
-                badge.count:SetText(tostring(c))
+            local total = tierTotals[tier]
+            local remaining = tierRemaining[tier]
+            badge.tierTotal = total
+            badge.tierRemaining = remaining
+            if total > 0 then
+                if remaining > 0 then
+                    badge.icon:SetAlpha(1.0)
+                    badge.check:Hide()
+                    badge.count:SetText(tostring(remaining))
+                    badge.count:Show()
+                    badge:SetWidth(16 + 4 + math.ceil(badge.count:GetStringWidth()))
+                else
+                    badge.icon:SetAlpha(0.5)
+                    badge.count:Hide()
+                    badge.check:Show()
+                    badge:SetWidth(16 + 4 + 14)
+                end
                 badge:ClearAllPoints()
                 if isFirst then
-                    badge:SetPoint("LEFT", lastAnchor, "RIGHT", 10, 0)
+                    badge:SetPoint("LEFT", lastAnchor, "RIGHT", 12, 0)
                     isFirst = false
                 else
                     badge:SetPoint("LEFT", lastAnchor, "RIGHT", 8, 0)
                 end
-                badge:SetWidth(16 + 3 + badge.count:GetStringWidth())
                 badge:Show()
                 lastAnchor = badge
             else
