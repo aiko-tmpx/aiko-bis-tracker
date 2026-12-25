@@ -61,6 +61,13 @@ FilterService.SLOT_OPTIONS = {
     { key = "WEAPON", label = "Weapon" },
 }
 
+-- Tier 1 token class groups (matching ForeverDungeonJournal TierSets.lua)
+local TIER_TOKEN_CLASSES = {
+    TIER_WARDEN = { HUNTER = true, MAGE = true, DRUID = true },
+    TIER_SENTINEL = { PALADIN = true, ROGUE = true, PRIEST = true },
+    TIER_HARBINGER = { WARRIOR = true, SHAMAN = true, WARLOCK = true },
+}
+
 -- Check if item can be equipped by class
 function FilterService.CanClassEquipItem(classKey, item)
     if not classKey or classKey == "ALL" then return true end
@@ -68,6 +75,9 @@ function FilterService.CanClassEquipItem(classKey, item)
     if not rules then return true end
 
     local cat = item.category
+    if TIER_TOKEN_CLASSES[cat] then
+        return TIER_TOKEN_CLASSES[cat][classKey] == true
+    end
     if cat == "CLOTH" or cat == "LEATHER" or cat == "MAIL" or cat == "PLATE" then
         return rules.armor[cat] == true
     end

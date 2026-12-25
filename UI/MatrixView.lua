@@ -70,6 +70,8 @@ local DUNGEON_ICONS = {
     ["Thanes"]      = "Interface\\Icons\\INV_Misc_Head_Dwarf_01",
     ["Onyxia"]      = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
     ["Molten Core"] = "Interface\\Icons\\Spell_Fire_LavaSpawn",
+    ["Hyjal"]       = "Interface\\Icons\\Spell_Nature_StarFall",
+    ["Barrow"]      = "Interface\\Icons\\Spell_Shadow_AuraOfDarkness",
 }
 
 local function GetDungeonIcon(name)
@@ -520,21 +522,28 @@ function MatrixView.Refresh()
     local filteredList = {}
 
     for dIdx, dungeon in ipairs(dungeons) do
-        local relevantBosses, totalItems, wishlistCount = NS.FilterService.FilterDungeonBosses(dungeon, {
-            classKey = options.classKey,
-            slotKey = options.slotKey,
-            search = options.search,
-            wishlistOnly = (options.tab == "wishlist"),
-        })
+        local isRaid = (dungeon.isRaid == true)
+        local matchesTab = (options.tab == "wishlist")
+            or (options.tab == "raids" and isRaid)
+            or (options.tab ~= "raids" and not isRaid)
 
-        if #relevantBosses > 0 then
-            table.insert(filteredList, {
-                data = dungeon,
-                origIndex = dIdx,
-                bosses = relevantBosses,
-                totalItems = totalItems,
-                wishlistCount = wishlistCount,
+        if matchesTab then
+            local relevantBosses, totalItems, wishlistCount = NS.FilterService.FilterDungeonBosses(dungeon, {
+                classKey = options.classKey,
+                slotKey = options.slotKey,
+                search = options.search,
+                wishlistOnly = (options.tab == "wishlist"),
             })
+
+            if #relevantBosses > 0 then
+                table.insert(filteredList, {
+                    data = dungeon,
+                    origIndex = dIdx,
+                    bosses = relevantBosses,
+                    totalItems = totalItems,
+                    wishlistCount = wishlistCount,
+                })
+            end
         end
     end
 

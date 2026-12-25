@@ -320,7 +320,7 @@ function NS.CreateMainFrame()
         end
         ApplyTabFont(tab1, activeID == 1, false)
         ApplyTabFont(tab2, activeID == 2, false)
-        ApplyTabFont(tab3, false, true)
+        ApplyTabFont(tab3, activeID == 3, false)
     end
 
     local function CreateTab(id, tabID, text)
@@ -340,31 +340,16 @@ function NS.CreateMainFrame()
     tab1 = CreateTab(1, "dungeons", L["Dungeons"] or "Dungeons")
     tab1:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 12, 2)
 
-    tab2 = CreateTab(2, "wishlist", L["Wishlist"] or "Wishlist")
+    tab2 = CreateTab(2, "raids", L["Raids"] or "Raids")
     tab2:SetPoint("LEFT", tab1, "RIGHT", 4, 0)
 
-    -- Tab 3: Raids (Coming Soon - disabled)
-    tab3 = CreateFrame("Button", "$parentTab3", frame, "PanelTabButtonTemplate")
-    tab3:SetID(3)
-    tab3:SetText(L["Raids"] or "Raids")
-    tab3.tabID = "raids"
+    tab3 = CreateTab(3, "wishlist", L["Wishlist"] or "Wishlist")
     tab3:SetPoint("LEFT", tab2, "RIGHT", 4, 0)
-    tab3:Disable()
-    tab3:SetMotionScriptsWhileDisabled(true)
-    tab3:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(L["Raids"] or "Raids", 1, 1, 1)
-        GameTooltip:AddLine(L["Coming Soon"] or "Coming Soon", 1, 0.82, 0)
-        GameTooltip:Show()
-    end)
-    tab3:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
 
     -- Addon version above Dungeons tab in muted gray
     local versionText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     versionText:SetPoint("BOTTOMLEFT", tab1, "TOPLEFT", 6, 9)
-    versionText:SetText("v" .. (NS.VERSION or "1.0.4"))
+    versionText:SetText("v" .. (NS.VERSION or "1.0.5"))
     frame.versionText = versionText
 
     PanelTemplates_SetNumTabs(frame, 3)

@@ -4,6 +4,27 @@ const luaparse = require('luaparse');
 
 const AIKO_DUNGEONS_FILE = path.resolve(__dirname, '../Data/Dungeons.lua');
 const FDJ_DUNGEONS_FILE = path.resolve(__dirname, '../../ForeverDungeonJournal/Data/Dungeons.lua');
+const FDJ_RAIDS_FILE = path.resolve(__dirname, '../../ForeverDungeonJournal/Systems/Raids.lua');
+
+const TIER_TOKEN_RE = /^Corrupted\s+(Helm|Pauldrons|Chestguard|Gloves|Leggings|Boots)\s+of\s+the\s+(Warden|Sentinel|Harbinger)$/;
+const TIER_TOKEN_SLOT = {
+    Helm: 'Head, Tier Token',
+    Pauldrons: 'Shoulder, Tier Token',
+    Chestguard: 'Chest, Tier Token',
+    Gloves: 'Hands, Tier Token',
+    Leggings: 'Legs, Tier Token',
+    Boots: 'Feet, Tier Token',
+};
+
+function getTierTokenInfo(name) {
+    if (!name) return null;
+    const m = name.match(TIER_TOKEN_RE);
+    if (!m) return null;
+    return {
+        slot: TIER_TOKEN_SLOT[m[1]] || 'Tier Token',
+        category: `TIER_${m[2].toUpperCase()}`,
+    };
+}
 
 function isEquippable(slot, quality) {
     if (!slot) return false;
@@ -159,6 +180,132 @@ function parseFDJ(fdjContent) {
     return dungeons;
 }
 
+function parseFDJRaidLoot(raidsContent) {
+    const lines = raidsContent.split('\n');
+    const raidDefs = [];
+    const npcs = {};
+    const loot = {};
+    const trash = {};
+
+    let section = null;
+    let curKey = null;
+    let braceDepth = 0;
+
+    for (let i = 0; i < lines.length; i++) {
+        const trimmed = lines[i].trim();
+
+        if (!section) {
+            if (trimmed.startsWith('local RAIDS = {')) { section = 'RAIDS'; braceDepth = 1; continue; }
+            if (trimmed.startsWith('local LOOT = {')) { section = 'LOOT'; braceDepth = 1; curKey = null; continue; }
+            if (trimmed.startsWith('local RAID_NPCS = {')) { section = 'NPCS'; braceDepth = 1; continue; }
+            if (trimmed.startsWith('local RAID_TRASH = {')) { section = 'TRASH'; braceDepth = 1; curKey = null; continue; }
+            continue;
+        }
+
+        if (section === 'RAIDS') {
+            const rm = trimmed.match(/\{\s*key\s*=\s*"([^"]+)"\s*,\s*page\s*=\s*"([^"]+)"\s*,\s*size\s*=\s*(\d+).*bosses\s*=\s*\{/);
+            if (rm) {
+                const raid = { name: rm[2], size: parseInt(rm[3], 10), bosses: [] };
+                raidDefs.push(raid);
+                // Collect boss names across lines until closing '}' of bosses table
+                let buf = trimmed.slice(trimmed.indexOf('bosses = {') + 'bosses = {'.length);
+                let j = i;
+                while (!buf.includes('}') && j + 1 < lines.length) {
+                    j++;
+                    buf += ' ' + lines[j].trim();
+                }
+                const namesPart = buf.slice(0, buf.indexOf('}'));
+                const nameMatches = namesPart.matchAll(/"([^"]+)"/g);
+                for (const nm of nameMatches) {
+                    raid.bosses.push(normalizeBossName(nm[1]));
+                }
+                i = j;
+                continue;
+            }
+            if (trimmed === '}') { section = null; }
+            continue;
+        }
+
+        if (section === 'NPCS') {
+            const nm = trimmed.match(/^\["([^"]+)"\]\s*=\s*(\d+)/);
+            if (nm) {
+                npcs[normalizeBossName(nm[1])] = parseInt(nm[2], 10);
+                continue;
+            }
+            if (trimmed === '}') { section = null; }
+            continue;
+        }
+
+        if (section === 'LOOT' || section === 'TRASH') {
+            const target = (section === 'LOOT') ? loot : trash;
+            const hm = trimmed.match(/^\["([^"]+)"\]\s*=\s*\{/);
+            if (hm) {
+                curKey = normalizeBossName(hm[1]);
+                target[curKey] = [];
+                continue;
+            }
+            if (curKey) {
+                const im = trimmed.match(/\{\s*(\d+)\s*,\s*"([^"]+)"\s*,\s*"([^"]*)"\s*,\s*(\d+)/);
+                if (im) {
+                    const id = parseInt(im[1], 10);
+                    const name = im[2];
+                    const rawSlot = im[3];
+                    const quality = parseInt(im[4], 10);
+                    const token = getTierTokenInfo(name);
+                    if (token) {
+                        target[curKey].push({
+                            id,
+                            name,
+                            slot: token.slot,
+                            quality,
+                            category: token.category,
+                        });
+                    } else if (isEquippable(rawSlot, quality)) {
+                        target[curKey].push({
+                            id,
+                            name,
+                            slot: rawSlot,
+                            quality,
+                            category: determineCategory(rawSlot, name),
+                        });
+                    }
+                    continue;
+                }
+                if (trimmed === '},') {
+                    curKey = null;
+                    continue;
+                }
+            } else if (trimmed === '}') {
+                section = null;
+            }
+        }
+    }
+
+    const raids = [];
+    for (const r of raidDefs) {
+        const bosses = [];
+        for (const bName of r.bosses) {
+            const items = loot[bName] || [];
+            if (items.length > 0) {
+                bosses.push({ name: bName, npcID: npcs[bName] || 0, items });
+            }
+        }
+        const trashItems = trash[r.name] || [];
+        if (trashItems.length > 0) {
+            bosses.push({ name: 'Trash Drops', npcID: 0, items: trashItems });
+        }
+        raids.push({
+            name: r.name,
+            level: `60 (${r.size})`,
+            minLevel: 60,
+            maxLevel: 60,
+            isRaid: true,
+            bosses,
+        });
+    }
+    return raids;
+}
+
 function parseAiko(aikoContent) {
     const dungeons = [];
     const lines = aikoContent.split('\n');
@@ -171,18 +318,21 @@ function parseAiko(aikoContent) {
         const trimmed = line.trim();
 
         // Dungeon header check
-        const isDungHeader = trimmed.startsWith('name = "') && lines.slice(i, i + 6).some(l => l.includes('minLevel =') || l.includes('maxLevel ='));
+        const isDungHeader = trimmed.startsWith('name = "') && lines.slice(i, i + 7).some(l => l.includes('minLevel =') || l.includes('maxLevel ='));
         if (isDungHeader) {
+            const headerSlice = lines.slice(i, i + 7);
             const nameM = trimmed.match(/^name\s*=\s*"([^"]+)"/);
-            const levelM = lines.slice(i, i + 6).find(l => l.includes('level = "'));
-            const minM = lines.slice(i, i + 6).find(l => l.includes('minLevel ='));
-            const maxM = lines.slice(i, i + 6).find(l => l.includes('maxLevel ='));
+            const levelM = headerSlice.find(l => l.includes('level = "'));
+            const minM = headerSlice.find(l => l.includes('minLevel ='));
+            const maxM = headerSlice.find(l => l.includes('maxLevel ='));
+            const isRaid = headerSlice.some(l => l.includes('isRaid = true'));
 
             currentDungeon = {
                 name: nameM ? nameM[1] : '',
                 level: levelM ? levelM.match(/level\s*=\s*"([^"]+)"/)[1] : '',
                 minLevel: minM ? parseInt(minM.match(/minLevel\s*=\s*(\d+)/)[1], 10) : 0,
                 maxLevel: maxM ? parseInt(maxM.match(/maxLevel\s*=\s*(\d+)/)[1], 10) : 0,
+                isRaid: isRaid,
                 bosses: []
             };
             dungeons.push(currentDungeon);
@@ -221,13 +371,15 @@ function parseAiko(aikoContent) {
             if (idM && nameM && currentBoss) {
                 const slot = slotM ? slotM[1] : '';
                 const quality = qualM ? parseInt(qualM[1], 10) : 3;
-                if (isEquippable(slot, quality)) {
+                const cat = catM ? catM[1] : determineCategory(slot, nameM[1]);
+                const isTierToken = cat.startsWith('TIER_');
+                if (isTierToken || isEquippable(slot, quality)) {
                     currentBoss.items.push({
                         id: parseInt(idM[1], 10),
                         name: nameM[1],
                         slot: slot,
                         quality: quality,
-                        category: catM ? catM[1] : determineCategory(slot, nameM[1])
+                        category: cat
                     });
                 }
             }
@@ -272,6 +424,9 @@ NS.Dungeons = {
         out += `        level = "${dung.level}",\n`;
         out += `        minLevel = ${dung.minLevel},\n`;
         out += `        maxLevel = ${dung.maxLevel},\n`;
+        if (dung.isRaid) {
+            out += `        isRaid = true,\n`;
+        }
         out += `        bosses = {\n`;
 
         for (const boss of dung.bosses) {
@@ -329,6 +484,23 @@ function sync() {
 
     const fdjDungeons = parseFDJ(fdjContent);
     const aikoDungeons = parseAiko(aikoContent);
+    if (fs.existsSync(FDJ_RAIDS_FILE)) {
+        const fdjRaids = parseFDJRaidLoot(fs.readFileSync(FDJ_RAIDS_FILE, 'utf8'));
+        for (const r of fdjRaids) {
+            fdjDungeons[r.name] = { bosses: r.bosses };
+            if (!aikoDungeons.some(d => d.name === r.name)) {
+                aikoDungeons.push({
+                    name: r.name,
+                    level: r.level,
+                    minLevel: r.minLevel,
+                    maxLevel: r.maxLevel,
+                    isRaid: true,
+                    bosses: [],
+                });
+                console.log(`  [+RAID] "${r.name}" (${r.level})`);
+            }
+        }
+    }
 
     console.log(`=== SYNC REPORT ===`);
     console.log(`Aiko dungeons: ${aikoDungeons.length}`);
