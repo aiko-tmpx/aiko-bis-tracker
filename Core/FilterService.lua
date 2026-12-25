@@ -3,43 +3,65 @@ local ADDON_NAME, NS = ...
 local FilterService = {}
 NS.FilterService = FilterService
 
--- Primary armor and weapon capability per class in Classic / Forever
+-- Primary armor and weapon/off-hand rules per class in Classic / Forever
+-- Weapon subClassID (classID == 2):
+--   0=Axe1H, 1=Axe2H, 2=Bow, 3=Gun, 4=Mace1H, 5=Mace2H, 6=Polearm,
+--   7=Sword1H, 8=Sword2H, 10=Staff, 13=Fist, 15=Dagger, 16=Thrown, 18=Crossbow, 19=Wand
+-- Off-hand / Relic subClassID (classID == 4):
+--   6=Shield, 7=Libram, 8=Idol, 9=Totem; heldInOffhand via itemEquipLoc == "INVTYPE_HOLDABLE"
+local GetItemInfoInstantFn = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+
 FilterService.CLASS_RULES = {
     WARRIOR = {
         armor = { MAIL = true, PLATE = true },
-        weapons = { "Axe", "Sword", "Mace", "Polearm", "Dagger", "Fist", "Staff", "Shield", "Bow", "Crossbow", "Gun", "Thrown" },
+        weaponSub = { [0] = true, [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true, [10] = true, [13] = true, [15] = true, [16] = true, [18] = true },
+        offhandSub = { [6] = true },
     },
     PALADIN = {
         armor = { MAIL = true, PLATE = true },
-        weapons = { "Axe", "Sword", "Mace", "Polearm", "Shield", "Libram" },
+        weaponSub = { [0] = true, [1] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true },
+        offhandSub = { [6] = true, [7] = true },
+        holdable = true,
     },
     HUNTER = {
         armor = { LEATHER = true, MAIL = true },
-        weapons = { "Axe", "Sword", "Dagger", "Polearm", "Staff", "Fist", "Bow", "Crossbow", "Gun" },
+        weaponSub = { [0] = true, [1] = true, [2] = true, [3] = true, [6] = true, [7] = true, [8] = true, [10] = true, [13] = true, [15] = true, [18] = true },
+        offhandSub = {},
     },
     ROGUE = {
         armor = { LEATHER = true },
-        weapons = { "Dagger", "Sword", "Mace", "Fist", "Bow", "Crossbow", "Gun", "Thrown" },
+        weaponSub = { [0] = true, [2] = true, [3] = true, [4] = true, [7] = true, [13] = true, [15] = true, [16] = true, [18] = true },
+        offhandSub = {},
     },
     PRIEST = {
         armor = { CLOTH = true },
-        weapons = { "Dagger", "Mace", "Staff", "Wand", "Held In Off-hand" },
+        weaponSub = { [4] = true, [10] = true, [15] = true, [19] = true },
+        offhandSub = {},
+        holdable = true,
     },
     SHAMAN = {
         armor = { LEATHER = true, MAIL = true },
-        weapons = { "Axe", "Mace", "Dagger", "Staff", "Fist", "Shield", "Held In Off-hand", "Totem" },
+        weaponSub = { [0] = true, [1] = true, [4] = true, [5] = true, [10] = true, [13] = true, [15] = true },
+        offhandSub = { [6] = true, [9] = true },
+        holdable = true,
     },
     MAGE = {
         armor = { CLOTH = true },
-        weapons = { "Dagger", "Staff", "Sword", "Wand", "Held In Off-hand" },
+        weaponSub = { [7] = true, [10] = true, [15] = true, [19] = true },
+        offhandSub = {},
+        holdable = true,
     },
     WARLOCK = {
         armor = { CLOTH = true },
-        weapons = { "Dagger", "Staff", "Sword", "Wand", "Held In Off-hand" },
+        weaponSub = { [7] = true, [10] = true, [15] = true, [19] = true },
+        offhandSub = {},
+        holdable = true,
     },
     DRUID = {
         armor = { LEATHER = true },
-        weapons = { "Dagger", "Mace", "Staff", "Polearm", "Fist", "Held In Off-hand", "Idol" },
+        weaponSub = { [4] = true, [5] = true, [6] = true, [10] = true, [13] = true, [15] = true },
+        offhandSub = { [8] = true },
+        holdable = true,
     },
 }
 
@@ -83,11 +105,17 @@ function FilterService.CanClassEquipItem(classKey, item)
     end
 
     if cat == "WEAPON" then
-        local slotText = item.slot or ""
-        for _, allowed in ipairs(rules.weapons) do
-            if string.find(slotText, allowed) then
-                return true
+        if not GetItemInfoInstantFn or not item.id then return false end
+        local _, _, _, itemEquipLoc, _, classID, subClassID = GetItemInfoInstantFn(item.id)
+        if not classID then return false end
+        if classID == 2 then
+            return rules.weaponSub[subClassID] == true
+        end
+        if classID == 4 then
+            if itemEquipLoc == "INVTYPE_HOLDABLE" then
+                return rules.holdable == true
             end
+            return rules.offhandSub[subClassID] == true
         end
         return false
     end
